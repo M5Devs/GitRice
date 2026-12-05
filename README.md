@@ -8,9 +8,15 @@ you drop into a profile README. No screenshots, no image hosting, no JavaScript 
   <img src="docs/preview-waybar.svg" alt="GitRice waybar header widget" width="1000">
 </p>
 
-```
-gitrice · M5Devs · catppuccin-mocha
-```
+<p align="center">
+  <img src="docs/preview-neofetch.svg" alt="GitRice neofetch card widget" width="1000">
+</p>
+
+<p align="center">
+  <img src="docs/preview-repos.svg" alt="GitRice bento repository showcase" width="1000">
+</p>
+
+<sub>Rendered from mock data by <code>pnpm preview</code> — every number above is fake on purpose.</sub>
 
 - **Pure SVG output** — Satori renders flexbox layouts into `<svg>`, with glyph outlines embedded,
   so the files look identical on GitHub, in a browser or in a README preview.
@@ -57,6 +63,10 @@ That writes `waybar.svg`, `neofetch.svg`, `repos.svg` and a `manifest.json` into
 
 Heights are computed from the data: more languages grow the neofetch card, more repositories grow
 the showcase. Every widget shares the same 1000px canvas so they stack cleanly.
+
+The three images above are the committed mock renders in `docs/` (`pnpm preview` regenerates them,
+trimmed to three languages and three repositories to keep the repository light); a real run writes
+the same three filenames from your own GitHub data.
 
 ### Embedding
 
@@ -174,7 +184,8 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 │   └── action/                 CLI + GitHub Action entrypoint
 │       ├── src/cli.ts          argument parsing, render pipeline, manifest
 │       ├── src/index.ts        Action glue (INPUT_* env → CLI, GITHUB_OUTPUT)
-│       └── src/demo.ts         `pnpm demo` theme gallery
+│       ├── src/demo.ts         `pnpm demo` theme gallery
+│       └── src/preview.ts      `pnpm preview` renders docs/ for this README
 ├── packages/
 │   ├── core/
 │   │   ├── src/config.ts       .gitricerc.toml parsing (smol-toml + zod)
@@ -183,6 +194,8 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 │   │   ├── src/widgets/        WaybarHeader, NeofetchCard, RepoShowcase (JSX)
 │   │   └── assets/fonts/       JetBrains Mono + GitRice icon subset (offline rendering)
 │   └── themes/                 typed palettes, WCAG contrast helpers
+├── docs/                       committed preview renders used by this README
+├── examples/profile-README.yml copy-paste workflow for a profile repo
 ├── action.yml                  composite GitHub Action
 ├── biome.json                  lint + format
 ├── turbo.json                  build/test/typecheck/demo pipeline
@@ -223,6 +236,7 @@ consistent error reporting.
 | `pnpm lint:fix`  | Apply Biome fixes                                  |
 | `pnpm test`      | Vitest across all packages                         |
 | `pnpm demo`      | Render the full theme gallery into `./demo-output` |
+| `pnpm preview`   | Regenerate the README previews in `docs/`          |
 
 Requirements: Node ≥ 20 and pnpm 9.
 
