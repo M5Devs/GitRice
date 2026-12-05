@@ -30,7 +30,7 @@ const PROFILE_QUERY = /* GraphQL */ `
             name
             color
           }
-          languages(first: 8, orderBy: { field: SIZE, direction: DESC }) {
+          languages(first: 12, orderBy: { field: SIZE, direction: DESC }) {
             edges {
               size
               node {
@@ -412,6 +412,9 @@ function mapLanguage(language: { name: string; color: string | null } | null): R
   };
 }
 
+/** Upper bound shared with the neofetch widget: "all" still has a ceiling. */
+const MAX_LANGUAGES = 16;
+
 function aggregateLanguages(repos: GitHubRepoNode[]): LanguageStat[] {
   const totals = new Map<string, { bytes: number; color: string }>();
   for (const repo of repos) {
@@ -435,5 +438,5 @@ function aggregateLanguages(repos: GitHubRepoNode[]): LanguageStat[] {
       color: entry.color,
     }))
     .sort((a, b) => b.bytes - a.bytes)
-    .slice(0, 8);
+    .slice(0, MAX_LANGUAGES);
 }

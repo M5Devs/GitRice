@@ -15,7 +15,7 @@ import {
   renderWidgets,
 } from '@gitrice/core';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const cliUsage = `GitRice ${VERSION} — rice your Git profile with pure SVG widgets
 

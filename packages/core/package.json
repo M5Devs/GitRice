@@ -1,6 +1,6 @@
 {
   "name": "@gitrice/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Config parsing, Git data providers and the Satori SVG rendering engine behind GitRice",
   "license": "AGPL-3.0-only",
   "type": "module",

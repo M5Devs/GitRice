@@ -1,7 +1,10 @@
 name: GitRice
-description: Render Linux-ricing inspired SVG widgets (waybar header, neofetch card, repo bento) for a Git profile
+# Marketplace limits: 125 characters for the description.
+description: Render Linux-ricing inspired SVG widgets (waybar, neofetch, repo bento) for a Git profile
 author: M5Devs
 
+# Required for a GitHub Marketplace listing: a Feather icon and one of the
+# allowed colors. Both are validated when the release is published.
 branding:
   icon: terminal
   color: purple

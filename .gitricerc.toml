@@ -14,7 +14,7 @@ workspaces = 3
 
 [neofetch]
 showXp = true
-maxLanguages = 3
+maxLanguages = 0   # 0 or "all" = every detected language
 
 [repos]
 limit = 3

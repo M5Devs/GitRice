@@ -33,7 +33,11 @@ export const configSchema = z
     neofetch: z
       .object({
         showXp: z.boolean().default(true),
-        maxLanguages: z.number().int().min(1).max(8).default(4),
+        /** `0` or `"all"` renders every language the provider returned. */
+        maxLanguages: z
+          .union([z.literal('all'), z.number().int().min(0).max(16)])
+          .transform((value) => (value === 'all' ? 0 : value))
+          .default(4),
         /** Shell line, only shown when you set it — never invented. */
         shell: z.string().trim().min(1).max(32).optional(),
       })

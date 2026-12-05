@@ -108,9 +108,19 @@ describe('parseConfig', () => {
   it('rejects out-of-range numbers', () => {
     expect(() => parseConfig('username = "M5Devs"\n[repos]\nlimit = 0\n')).toThrow(/limit/);
     expect(() => parseConfig('username = "M5Devs"\n[repos]\ncolumns = 4\n')).toThrow(/columns/);
-    expect(() => parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = 12\n')).toThrow(
+    expect(() => parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = 17\n')).toThrow(
       /maxLanguages/,
     );
+  });
+
+  it('accepts 0 or "all" to render every language', () => {
+    expect(
+      parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = 0\n').neofetch.maxLanguages,
+    ).toBe(0);
+    expect(
+      parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = "all"\n').neofetch.maxLanguages,
+    ).toBe(0);
+    expect(parseConfig('username = "M5Devs"\n').neofetch.maxLanguages).toBe(4);
   });
 
   it('rejects invalid usernames', () => {

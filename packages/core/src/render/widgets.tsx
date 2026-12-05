@@ -8,6 +8,7 @@ import {
   neofetchAnimation,
   neofetchFacts,
   neofetchHeight,
+  neofetchLanguages,
   RepoShowcase,
   showcaseAnimation,
   showcaseHeight,
@@ -73,11 +74,20 @@ export function buildWidgetElement(
         element,
         width: waybarSize.width,
         height: waybarSize.height,
-        ...(animate ? { animation: waybarAnimation(theme, config.status) } : {}),
+        ...(animate
+          ? {
+              animation: waybarAnimation(theme, config.status, {
+                workspaces: config.waybar.workspaces,
+                showWorkspaces: config.waybar.showWorkspaces,
+              }),
+            }
+          : {}),
       };
     }
     case 'neofetch': {
-      const languages = data.languages.slice(0, config.neofetch.maxLanguages);
+      // `0` means every language the provider returned; colours are lifted here
+      // so the painted bars and the animation plan always agree.
+      const languages = neofetchLanguages(data.languages, theme, config.neofetch.maxLanguages);
       const facts = neofetchFacts(data, { shell: config.neofetch.shell, now });
       const element = (
         <NeofetchCard

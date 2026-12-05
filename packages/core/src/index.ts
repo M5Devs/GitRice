@@ -34,8 +34,35 @@ export type {
   ProviderOptions,
 } from './providers/types.js';
 export { ProviderError } from './providers/types.js';
-export type { AnimationPlan, PaintTarget } from './render/animate.js';
-export { ANIM_SENTINEL, applyAnimation } from './render/animate.js';
+export type {
+  AnimationPlan,
+  PaintTarget,
+  SmilTrigger,
+  StrokeTarget,
+} from './render/animate.js';
+export {
+  ALL_SENTINELS,
+  ANIM_SENTINEL,
+  applyAnimation,
+  PATTERN_SENTINEL,
+  REDUCED_MOTION,
+  SHEEN_SENTINEL,
+  STROKE_SENTINEL,
+} from './render/animate.js';
+export {
+  DOTS_ID,
+  dotsPattern,
+  GLOW_ID,
+  glowFilter,
+  ORBIT_CSS,
+  SHEEN_CSS,
+  SHEEN_OFFSET,
+  SHEEN_TRAVEL,
+  SHIMMER_ID,
+  SWEEP_ID,
+  shimmerGradient,
+  sweepGradient,
+} from './render/defs.js';
 export type { RenderedSvg, RenderOptions } from './render/engine.js';
 export { renderSvg, svgToDataUri } from './render/engine.js';
 export type { BundledFont, BundledFontFile, FontWeight } from './render/fonts.js';
@@ -78,13 +105,18 @@ export type {
 export {
   Dot,
   fontStack,
+  languageColumns,
   layoutRepoRows,
+  MAX_LANGUAGES,
   Metric,
   NeofetchCard,
   neofetchAnimation,
   neofetchFacts,
+  neofetchGrid,
   neofetchHeight,
+  neofetchLanguages,
   neofetchLayout,
+  neofetchRightWidth,
   px,
   RepoShowcase,
   Sparkbars,

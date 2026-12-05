@@ -2,7 +2,16 @@ import type { Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { formatCompact, truncate, withAlpha } from '../format.js';
 import type { AnimationPlan } from '../render/animate.js';
-import { REDUCED_MOTION } from '../render/animate.js';
+import { PATTERN_SENTINEL, REDUCED_MOTION, STROKE_SENTINEL } from '../render/animate.js';
+import {
+  DOTS_ID,
+  dotsPattern,
+  GLOW_ID,
+  glowFilter,
+  ORBIT_CSS,
+  SWEEP_ID,
+  sweepGradient,
+} from '../render/defs.js';
 import type { GitProfileData, RepositorySummary } from '../types.js';
 import { Dot, fontStack, Metric, Sparkbars, sparkBars, WIDGET_WIDTH } from './shared.js';
 
@@ -53,7 +62,18 @@ export function showcaseAnimation(
     }
   }
 
-  return { css: GROW_CSS, paints };
+  return {
+    css: `${GROW_CSS}${ORBIT_CSS}`,
+    paints,
+    pattern: `url(#${DOTS_ID})`,
+    stroke: {
+      stroke: `url(#${SWEEP_ID})`,
+      id: 'gitrice-featured',
+      // Satori already emits `stroke-width`; only the filter is added.
+      extraAttrs: `filter="url(#${GLOW_ID})"`,
+    },
+    defs: `${dotsPattern(theme)}${sweepGradient(theme)}${glowFilter()}`,
+  };
 }
 
 export interface RepoSlot {
@@ -247,13 +267,13 @@ function RepoCard({ repo, theme, featured, width, animate }: RepoCardProps): Rea
         height: showcaseLayout.cardHeight,
         padding: 14,
         gap: 10,
-        background: colors.surface,
+        background: animate ? PATTERN_SENTINEL : colors.surface,
         ...(featured
           ? {
               backgroundImage: `linear-gradient(135deg, ${withAlpha(colors.primary, 0.16)}, ${withAlpha(colors.surface, 0)})`,
             }
           : {}),
-        border: `1px solid ${colors.border}`,
+        border: `1px solid ${animate && featured ? STROKE_SENTINEL : colors.border}`,
         borderRadius: radii.md,
       }}
     >

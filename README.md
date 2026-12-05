@@ -29,9 +29,15 @@ under <code>prefers-reduced-motion</code>.</sub>
   the GitHub GraphQL API on every run. Nothing is invented: no placeholder shell, host or bio.
 - **Users and organizations** — one `repositoryOwner` query covers both; organizations relabel the
   audience as _members_ and the commit counter as _repos_.
-- **Animated, still plain SVG** — the status dot pulse, XP bar fill-in, blinking prompt cursor and
-  growing sparklines are CSS keyframes inside the file. They honour `prefers-reduced-motion` and
-  switch off with `animate = false`.
+- **Animated, still plain SVG** — the status dot pulse, XP bar fill-in, blinking prompt cursor,
+  growing sparklines, travelling XP sheen and glowing active-window border are CSS keyframes inside
+  the file. They honour `prefers-reduced-motion` and switch off with `animate = false`.
+- **Every language, legible** — `maxLanguages = 0` (or `"all"`) draws everything the API returns,
+  wrapping into two columns past eight rows. GitHub's darker language colours (C is `#555555`) are
+  lifted with the WCAG `contrastRatio` helper until they read on the theme surface.
+- **Rare SVG, no JavaScript** — a tiled `<pattern>` dot-matrix wallpaper, an `feGaussianBlur`
+  `<filter>` glow with a `<linearGradient>` border sweep, and SMIL `<animate begin="click">` on the
+  workspace chips. All of it is inert-but-valid inside GitHub's Camo `<img>` proxy.
 - **Platform-agnostic core** — the renderer only knows a `GitDataProvider` interface. GitHub is
   implemented; GitLab and Codeberg plug in without touching a widget.
 
@@ -45,7 +51,7 @@ cd GitRice
 pnpm install
 
 pnpm demo    # renders every widget in every theme into ./demo-output
-pnpm test    # 147 unit tests, including SVG validity for all 3 widgets
+pnpm test    # 163 unit tests, including SVG validity for all 3 widgets
 ```
 
 Open `demo-output/index.html` for the full theme gallery.
@@ -63,11 +69,11 @@ That writes `waybar.svg`, `neofetch.svg`, `repos.svg` and a `manifest.json` into
 
 ## Widgets
 
-| Widget           | What it renders                                                                                                                                                | Default size |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| **WaybarHeader** | Workspace chips, `~username`, a status pill (`Grinding`, `Chilling`, …), account uptime, total stars and commits (`repos` for organizations)                   | 1000 × 72    |
-| **NeofetchCard** | Terminal facts block — platform, website host, uptime, repos, stars, audience (followers or members) and company, all real — plus top languages as RPG XP bars | 1000 × 372   |
-| **RepoShowcase** | Bento grid of pinned/top repositories with description, language dot, stars, forks and an 8-week commit sparkline; the first repo spans two columns            | 1000 × 394   |
+| Widget           | What it renders                                                                                                                                                                              | Default size |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| **WaybarHeader** | Workspace chips, `~username`, a status pill (`Grinding`, `Chilling`, …), account uptime, total stars and commits (`repos` for organizations)                                                 | 1000 × 72    |
+| **NeofetchCard** | Terminal facts block — platform, website host, uptime, repos, stars, audience (followers or members) and company, all real — plus every language as RPG XP bars, two columns past eight rows | 1000 × 372+  |
+| **RepoShowcase** | Bento grid of pinned/top repositories with description, language dot, stars, forks and an 8-week commit sparkline; the first repo spans two columns                                          | 1000 × 394   |
 
 Heights are computed from the data: more languages grow the neofetch card, more repositories grow
 the showcase. Every widget shares the same 1000px canvas so they stack cleanly.
@@ -103,7 +109,7 @@ workspaces = 3
 
 [neofetch]
 showXp = true
-maxLanguages = 4
+maxLanguages = 0             # 0 or "all" = every detected language (2 columns past 8)
 # shell = "zsh 5.9"          # optional; shown only when you set it
 
 [repos]
@@ -112,23 +118,23 @@ columns = 3
 featured = true
 ```
 
-| Key                     | Type       | Default              | Notes                                                                   |
-| ----------------------- | ---------- | -------------------- | ----------------------------------------------------------------------- |
-| `username`              | string     | —                    | Required. A user **or** an organization. Letters, digits, hyphens.      |
-| `platform`              | `"github"` | `"github"`           | More platforms land in phase 2.                                         |
-| `theme`                 | theme name | `"catppuccin-mocha"` | Validated against the themes package.                                   |
-| `status`                | string     | `"Grinding"`         | Keywords map to palette colors (`grind`, `chill`, `debug`, `learn`, …). |
-| `outputDir`             | string     | `"dist-rice"`        | Relative to the working directory.                                      |
-| `animate`               | boolean    | `true`               | CSS animations, disabled automatically under reduced motion.            |
-| `widgets`               | array      | all three            | Render order is preserved.                                              |
-| `waybar.workspaces`     | 1–9        | `3`                  | Number of workspace chips.                                              |
-| `waybar.showWorkspaces` | boolean    | `true`               | Hide the chips for a cleaner bar.                                       |
-| `neofetch.maxLanguages` | 1–8        | `4`                  | Number of XP bars; grows the card.                                      |
-| `neofetch.showXp`       | boolean    | `true`               | Show `Lv 42` style levels.                                              |
-| `neofetch.shell`        | string     | —                    | Optional shell line. Omitted when unset — never invented.               |
-| `repos.limit`           | 1–9        | `5`                  | Five fills two bento rows with a featured card.                         |
-| `repos.columns`         | 1–3        | `3`                  | Grid columns.                                                           |
-| `repos.featured`        | boolean    | `true`               | First repository spans two columns.                                     |
+| Key                     | Type          | Default              | Notes                                                                   |
+| ----------------------- | ------------- | -------------------- | ----------------------------------------------------------------------- |
+| `username`              | string        | —                    | Required. A user **or** an organization. Letters, digits, hyphens.      |
+| `platform`              | `"github"`    | `"github"`           | More platforms land in phase 2.                                         |
+| `theme`                 | theme name    | `"catppuccin-mocha"` | Validated against the themes package.                                   |
+| `status`                | string        | `"Grinding"`         | Keywords map to palette colors (`grind`, `chill`, `debug`, `learn`, …). |
+| `outputDir`             | string        | `"dist-rice"`        | Relative to the working directory.                                      |
+| `animate`               | boolean       | `true`               | CSS animations, disabled automatically under reduced motion.            |
+| `widgets`               | array         | all three            | Render order is preserved.                                              |
+| `waybar.workspaces`     | 1–9           | `3`                  | Number of workspace chips.                                              |
+| `waybar.showWorkspaces` | boolean       | `true`               | Hide the chips for a cleaner bar.                                       |
+| `neofetch.maxLanguages` | 0–16, `"all"` | `4`                  | XP bars to draw. `0`/`"all"` shows everything; two columns past eight.  |
+| `neofetch.showXp`       | boolean       | `true`               | Show `Lv 42` style levels.                                              |
+| `neofetch.shell`        | string        | —                    | Optional shell line. Omitted when unset — never invented.               |
+| `repos.limit`           | 1–9           | `5`                  | Five fills two bento rows with a featured card.                         |
+| `repos.columns`         | 1–3           | `3`                  | Grid columns.                                                           |
+| `repos.featured`        | boolean       | `true`               | First repository spans two columns.                                     |
 
 ### CLI
 
@@ -188,6 +194,22 @@ jobs:
 The action exposes `output-dir`, `waybar-svg`, `neofetch-svg` and `repos-svg` outputs. A full
 sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 
+### Publishing to the GitHub Marketplace
+
+`action.yml` carries the two fields the Marketplace requires — a Feather `branding.icon`
+(`terminal`) and an allowed `branding.color` (`purple`) — plus a description under the 125-character
+limit. To cut a release:
+
+```bash
+git tag -a v0.3.0 -m "GitRice v0.3.0"
+git push origin v0.3.0
+gh release create v0.3.0 --title "GitRice v0.3.0" --notes-file CHANGELOG.md
+```
+
+Tick **Publish this Action to the GitHub Marketplace** on the release; GitHub validates `name`,
+`description` and `branding` at that point. `action.yml` lives at the repository root, which the
+Marketplace requires.
+
 ## Architecture
 
 ```
@@ -226,8 +248,12 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
    are derived from the data so nothing is clipped.
 4. `renderSvg()` writes the SVG with `embedFont: true`: every glyph becomes a vector outline, so
    the output needs no web fonts and no network access.
-5. Animated elements are painted with a sentinel colour, then swapped for their real colour plus a
-   class, and a `<style>` block of keyframes is injected — Satori itself drops `id`/`class`.
+5. Decorated elements are painted with a sentinel colour, then rewritten: the sentinel is swapped
+   for the real colour plus a class, and a `<style>` block of keyframes and a `<defs>` block
+   (pattern, gradient, filter) are injected. Satori itself drops `id`/`class` and cannot emit
+   `<pattern>`, `<filter>`, gradients or SMIL, so this post-processing step is what makes the
+   decorations possible. Each sentinel has exactly one job, so the rewrites never depend on
+   document order.
 
 ### Adding a theme
 

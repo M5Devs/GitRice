@@ -63,3 +63,52 @@ export function readableTextOn(background: string, options: ReadableTextOptions 
   if (lightRatio >= threshold && lightRatio > darkRatio) return light;
   return darkRatio >= lightRatio ? dark : light;
 }
+
+export interface EnsureContrastOptions {
+  /** Ratio the result must reach against `background`. Defaults to WCAG AA text (4.5). */
+  minRatio?: number;
+  /** Colour the input is mixed towards. Defaults to white. */
+  towards?: string;
+  /** Largest mix attempted before giving up. */
+  maxMix?: number;
+}
+
+function mixHex(from: string, to: string, amount: number): string {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  const channel = (x: number, y: number): string =>
+    Math.round(x + (y - x) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(a.r, b.r)}${channel(a.g, b.g)}${channel(a.b, b.b)}`;
+}
+
+/**
+ * Mixes a colour towards `towards` until it clears `minRatio` against
+ * `background`. GitHub's language palette contains colours that vanish on dark
+ * surfaces (C is `#555555`, ~2.3:1 on Catppuccin Mocha), so widgets lift them
+ * before drawing dots, bars and level labels.
+ */
+export function ensureContrast(
+  color: string,
+  background: string,
+  options: EnsureContrastOptions = {},
+): string {
+  const minRatio = options.minRatio ?? 4.5;
+  const towards = options.towards ?? '#ffffff';
+  const maxMix = options.maxMix ?? 0.9;
+
+  let candidate = color;
+  try {
+    if (contrastRatio(candidate, background) >= minRatio) return candidate;
+    for (let step = 1; step <= 20; step += 1) {
+      const amount = Math.min(maxMix, (step / 20) * maxMix);
+      candidate = mixHex(color, towards, amount);
+      if (contrastRatio(candidate, background) >= minRatio) return candidate;
+    }
+    return candidate;
+  } catch {
+    // Not a hex colour (e.g. a provider returned `hsl(...)`): leave it alone.
+    return color;
+  }
+}

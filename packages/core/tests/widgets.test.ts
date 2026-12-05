@@ -1,12 +1,15 @@
 import { getTheme, listThemes, themeNames } from '@gitrice/themes';
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_SENTINELS,
   ANIM_SENTINEL,
   buildWidgetElement,
   createMockProfile,
   layoutRepoRows,
   neofetchFacts,
+  neofetchGrid,
   neofetchHeight,
+  neofetchLanguages,
   parseConfig,
   renderSvg,
   renderWidget,
@@ -265,7 +268,7 @@ describe('animations', () => {
     expect(repos.svg).not.toContain('@keyframes gitrice-grow{from{transform:scaleY(0)}to');
   });
 
-  it('omits styles, keyframes and sentinels when animate = false', async () => {
+  it('omits styles, keyframes, defs and sentinels when animate = false', async () => {
     const still = parseConfig('username = "M5Devs"\nanimate = false\n');
     expect(still.animate).toBe(false);
 
@@ -273,8 +276,130 @@ describe('animations', () => {
       const widget = await renderWidget(id, data, still, { now: NOW });
       expect(widget.svg).not.toContain('<style>');
       expect(widget.svg).not.toContain('@keyframes');
-      expect(widget.svg).not.toContain(ANIM_SENTINEL);
+      // Satori emits its own gradient <pattern>; only ours must be absent.
+      expect(widget.svg).not.toContain('id="gitrice-dots"');
+      expect(widget.svg).not.toContain('id="gitrice-glow"');
+      expect(widget.svg).not.toContain('id="gitrice-sweep"');
+      expect(widget.svg).not.toContain('id="gitrice-shimmer"');
+      expect(widget.svg).not.toContain('<animate ');
+      for (const sentinel of ALL_SENTINELS) expect(widget.svg).not.toContain(sentinel);
     }
+  });
+});
+
+describe('svg decorations', () => {
+  it('tiles a dot-matrix pattern into the card backgrounds', async () => {
+    for (const id of ['neofetch', 'repos'] as const) {
+      const widget = await renderWidget(id, data, CONFIG, { now: NOW });
+      expect(widget.svg).toContain('<pattern id="gitrice-dots" width="14" height="14"');
+      expect(widget.svg).toContain('fill="url(#gitrice-dots)"');
+    }
+  });
+
+  it('wraps the featured card in a glowing gradient border', async () => {
+    const featured = parseConfig('username = "M5Devs"\n[repos]\nlimit = 5\nfeatured = true\n');
+    const widget = await renderWidget('repos', data, featured, { now: NOW });
+
+    expect(widget.svg).toContain('<linearGradient id="gitrice-sweep"');
+    expect(widget.svg).toContain('<filter id="gitrice-glow"');
+    expect(widget.svg).toContain('<feGaussianBlur');
+    expect(widget.svg).toContain('stroke="url(#gitrice-sweep)"');
+    expect(widget.svg).toContain('filter="url(#gitrice-glow)"');
+    expect(widget.svg).toContain('id="gitrice-featured"');
+  });
+
+  it('only animates the border sweep when motion is allowed', async () => {
+    const widget = await renderWidget('repos', data, CONFIG, { now: NOW });
+    // `stroke-dasharray` lives inside the reduced-motion media query, so a
+    // reduced-motion viewer gets a solid gradient border, never a frozen dash.
+    expect(widget.svg).toContain(
+      '@media (prefers-reduced-motion: no-preference){@keyframes gitrice-orbit',
+    );
+    expect(widget.svg).toContain('stroke-dasharray:120 420');
+  });
+
+  it('sweeps a shimmer across the language meters', async () => {
+    const widget = await renderWidget('neofetch', data, CONFIG, { now: NOW });
+    expect(widget.svg).toContain('<linearGradient id="gitrice-shimmer"');
+    expect(widget.svg).toContain('fill="url(#gitrice-shimmer)" class="gitrice-sheen"');
+    expect(widget.svg).toContain('@keyframes gitrice-sheen');
+    // The overlay rests off-canvas, so a stalled animation shows nothing and
+    // Satori never needs to wrap it in an opacity group.
+    expect(widget.svg).toContain('translateX(900px)');
+    expect(widget.svg).not.toContain('<g opacity="0">');
+  });
+});
+
+describe('interactive smil', () => {
+  it('makes the workspace chips click-reactive without any JavaScript', async () => {
+    const widget = await renderWidget('waybar', data, CONFIG, { now: NOW });
+    expect(widget.svg).toContain('<animate attributeName="opacity" values="1;0.35;1"');
+    expect(widget.svg).toContain('begin="click"');
+    expect(widget.svg).toContain('id="gitrice-ws-0"');
+    expect(widget.svg).not.toContain('<script');
+  });
+
+  it('drops the click triggers when workspaces are hidden', async () => {
+    const bare = parseConfig('username = "M5Devs"\n[waybar]\nshowWorkspaces = false\n');
+    const widget = await renderWidget('waybar', data, bare, { now: NOW });
+    expect(widget.svg).not.toContain('begin="click"');
+  });
+});
+
+describe('all languages', () => {
+  const many = createMockProfile({
+    languages: [
+      { name: 'C', bytes: 500_000, percent: 50, color: '#555555' },
+      { name: 'C++', bytes: 200_000, percent: 20, color: '#f34b7d' },
+      { name: 'Python', bytes: 100_000, percent: 10, color: '#3572A5' },
+      { name: 'Rust', bytes: 60_000, percent: 6, color: '#dea584' },
+      { name: 'Go', bytes: 50_000, percent: 5, color: '#00ADD8' },
+      { name: 'Zig', bytes: 40_000, percent: 4, color: '#ec915c' },
+      { name: 'Lua', bytes: 30_000, percent: 3, color: '#000080' },
+      { name: 'Shell', bytes: 20_000, percent: 2, color: '#89e051' },
+      { name: 'HTML', bytes: 10_000, percent: 1, color: '#e34c26' },
+      { name: 'CSS', bytes: 5_000, percent: 0.5, color: '#563d7c' },
+      { name: 'Nix', bytes: 4_000, percent: 0.4, color: '#7e7eff' },
+      { name: 'Haxe', bytes: 3_000, percent: 0.3, color: '#df7900' },
+    ],
+  });
+
+  it('keeps every language when maxLanguages is 0 or "all"', () => {
+    const theme = getTheme('catppuccin-mocha');
+    expect(neofetchLanguages(many.languages, theme, 0)).toHaveLength(12);
+    expect(neofetchLanguages(many.languages, theme, 3)).toHaveLength(3);
+    expect(neofetchLanguages(many.languages, theme, 99)).toHaveLength(12);
+  });
+
+  it('splits long lists into two columns instead of growing a poster', () => {
+    expect(neofetchGrid(4).columns).toBe(1);
+    expect(neofetchGrid(8).columns).toBe(1);
+    expect(neofetchGrid(9).columns).toBe(2);
+    expect(neofetchGrid(16)).toMatchObject({ columns: 2, rows: 8 });
+
+    // Two columns must halve the height a single column would need.
+    const twoColumns = neofetchHeight(16, 6);
+    const singleColumn = neofetchHeight(8, 6);
+    expect(twoColumns).toBeLessThan(singleColumn + 80);
+  });
+
+  it('lifts unreadable language colours before drawing them', async () => {
+    const all = parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = "all"\n');
+    const widget = await renderWidget('neofetch', many, all, { now: NOW });
+
+    // C's raw #555555 must never reach the canvas; the lifted tone must.
+    expect(widget.svg).not.toContain('fill="#555555"');
+    const lifted = neofetchLanguages(many.languages, getTheme('catppuccin-mocha'), 0)[0]?.color;
+    expect(lifted).toBeDefined();
+    expect(widget.svg).toContain(lifted as string);
+  });
+
+  it('renders the full list without clipping', async () => {
+    const all = parseConfig('username = "M5Devs"\n[neofetch]\nmaxLanguages = 0\n');
+    const facts = neofetchFacts(many, { now: NOW });
+    const blueprint = buildWidgetElement('neofetch', many, all, { now: NOW });
+    expect(blueprint.height).toBe(neofetchHeight(12, facts.length));
+    expect(blueprint.height).toBeLessThan(500);
   });
 });
 

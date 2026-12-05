@@ -1,9 +1,15 @@
-import { contrastRatio, readableTextOn, relativeLuminance } from './color.js';
+import { contrastRatio, ensureContrast, readableTextOn, relativeLuminance } from './color.js';
 import { palettes } from './palettes.js';
 import { type Theme, type ThemeName, themeNames } from './types.js';
 
-export type { ReadableTextOptions } from './color.js';
-export { contrastRatio, hexToRgb, readableTextOn, relativeLuminance } from './color.js';
+export type { EnsureContrastOptions, ReadableTextOptions } from './color.js';
+export {
+  contrastRatio,
+  ensureContrast,
+  hexToRgb,
+  readableTextOn,
+  relativeLuminance,
+} from './color.js';
 export {
   catppuccinLatte,
   catppuccinMocha,
@@ -61,6 +67,20 @@ export function inkOn(theme: Theme, background: string): string {
   return readableTextOn(background, {
     dark: theme.mode === 'dark' ? theme.colors.surfaceDeep : '#11111b',
     light: '#ffffff',
+  });
+}
+
+/** Minimum ratio for a language colour drawn as a dot, bar or small label. */
+export const LANGUAGE_CONTRAST = 4.5;
+
+/**
+ * Language colours arrive from GitHub's palette and can be unreadable on dark
+ * canvases. Lift them towards the theme ink until they clear the WCAG AA ratio.
+ */
+export function legibleAccent(theme: Theme, color: string, surface = theme.colors.surface): string {
+  return ensureContrast(color, surface, {
+    minRatio: LANGUAGE_CONTRAST,
+    towards: theme.colors.text,
   });
 }
 

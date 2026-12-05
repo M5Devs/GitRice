@@ -2,6 +2,7 @@ import { inkOn, type Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { formatCompact, formatUptime, statusTone } from '../format.js';
 import { ANIM_SENTINEL, type AnimationPlan, REDUCED_MOTION } from '../render/animate.js';
+import { GLOW_ID, glowFilter } from '../render/defs.js';
 import type { GitProfileData } from '../types.js';
 import { fontStack, WIDGET_WIDTH } from './shared.js';
 
@@ -12,12 +13,40 @@ const PADDING = 8;
 
 const PULSE_CSS = `${REDUCED_MOTION}@keyframes gitrice-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.55)}}.gitrice-dot{transform-box:fill-box;transform-origin:center;animation:gitrice-pulse 2.4s ease-in-out infinite}}`;
 
-/** Animation for the pulsing status dot. */
-export function waybarAnimation(theme: Theme, status: string): AnimationPlan {
+export interface WaybarAnimationOptions {
+  workspaces: number;
+  showWorkspaces: boolean;
+}
+
+/**
+ * Pulsing status dot plus click-reactive workspace chips. The chips use SMIL
+ * (`begin="click"`), which only fires when the file is opened directly — inside
+ * GitHub's `<img>` pipeline it is inert but valid.
+ */
+export function waybarAnimation(
+  theme: Theme,
+  status: string,
+  { workspaces, showWorkspaces }: WaybarAnimationOptions,
+): AnimationPlan {
   const tone = statusTone(status, theme);
+  const chips = showWorkspaces ? Array.from({ length: workspaces }, (_, index) => index) : [];
   return {
     css: PULSE_CSS,
-    paints: [{ fill: inkOn(theme, tone.color), className: 'gitrice-dot' }],
+    paints: [
+      ...chips.map((index) => ({
+        fill: index === 0 ? theme.colors.primary : theme.colors.surfaceRaised,
+        id: `gitrice-ws-${index}`,
+        // The active workspace gets the Hyprland-style halo.
+        extraAttrs: index === 0 ? `filter="url(#${GLOW_ID})"` : '',
+        smil: {
+          attributeName: 'opacity' as const,
+          values: '1;0.35;1',
+          dur: '0.45s',
+        },
+      })),
+      { fill: inkOn(theme, tone.color), className: 'gitrice-dot' },
+    ],
+    defs: glowFilter(),
   };
 }
 
@@ -88,7 +117,11 @@ export function WaybarHeader({
                     width: 22,
                     height: 22,
                     borderRadius: radii.sm,
-                    background: active ? colors.primary : colors.surfaceRaised,
+                    background: animate
+                      ? ANIM_SENTINEL
+                      : active
+                        ? colors.primary
+                        : colors.surfaceRaised,
                     color: active ? activeInk : colors.textMuted,
                     fontSize: 10,
                     fontWeight: 700,
