@@ -20,6 +20,9 @@ All notable changes to GitRice are documented here. The format follows
 ### Changed
 
 - Repository language dots use the same WCAG `legibleAccent` lift as the neofetch bars.
+- Marketplace listing name is **GitRice Widgets**: `GitRice` is rejected because it matches the
+  `github.com/gitrice` account. `gitrice-widgets`, `gitricewidgets` and the profile variants are
+  unregistered logins (verified with the GitHub API).
 
 ### Fixed
 

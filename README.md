@@ -199,14 +199,21 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 
 ### Publishing to the GitHub Marketplace
 
-`action.yml` carries the two fields the Marketplace requires — a Feather `branding.icon`
-(`terminal`) and an allowed `branding.color` (`purple`) — plus a description under the 125-character
-limit. To cut a release:
+The listing is published as **GitRice Widgets**. `action.yml` carries the two fields the
+Marketplace requires — a Feather `branding.icon` (`terminal`) and an allowed `branding.color`
+(`purple`) — plus a description under the 125-character limit.
+
+The `name` field is deliberately not plain `GitRice`: the Marketplace rejects names that match an
+existing GitHub user or organisation login, and [`github.com/gitrice`](https://github.com/gitrice)
+exists. Check a candidate before renaming with
+`gh api users/gitrice-widgets` — a 404 means the login is free.
+
+To cut a release:
 
 ```bash
-git tag -a v0.3.0 -m "GitRice v0.3.0"
-git push origin v0.3.0
-gh release create v0.3.0 --title "GitRice v0.3.0" --notes-file CHANGELOG.md
+git tag -a v0.4.0 -m "GitRice v0.4.0"
+git push origin v0.4.0
+gh release create v0.4.0 --title "GitRice v0.4.0" --notes-file CHANGELOG.md
 ```
 
 Tick **Publish this Action to the GitHub Marketplace** on the release; GitHub validates `name`,

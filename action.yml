@@ -1,4 +1,6 @@
-name: GitRice
+# Marketplace rejects a name that matches an existing GitHub user or org login,
+# so this cannot be plain "GitRice" (a github.com/gitrice account exists).
+name: GitRice Widgets
 # Marketplace limits: 125 characters for the description.
 description: Render Linux-ricing inspired SVG widgets (waybar, neofetch, repo bento) for a Git profile
 author: M5Devs
