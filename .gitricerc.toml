@@ -1,0 +1,20 @@
+# GitRice configuration — copy this file to your profile repository as .gitricerc.toml
+username = "M5Devs"
+theme = "catppuccin-mocha"
+status = "Grinding"
+outputDir = "dist-rice"
+
+widgets = ["waybar", "neofetch", "repos"]
+
+[waybar]
+showWorkspaces = true
+workspaces = 3
+
+[neofetch]
+showXp = true
+maxLanguages = 4
+
+[repos]
+limit = 5
+columns = 3
+featured = true

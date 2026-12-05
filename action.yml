@@ -1,0 +1,81 @@
+name: GitRice
+description: Render Linux-ricing inspired SVG widgets (waybar header, neofetch card, repo bento) for a Git profile
+author: M5Devs
+
+branding:
+  icon: terminal
+  color: purple
+
+inputs:
+  username:
+    description: Git username to render. Defaults to the repository owner.
+    required: false
+    default: ""
+  config:
+    description: Path to the .gitricerc.toml config file
+    required: false
+    default: .gitricerc.toml
+  output:
+    description: Directory that receives the generated SVG files
+    required: false
+    default: ""
+  theme:
+    description: Theme override (catppuccin-mocha, catppuccin-latte, tokyo-night, gruvbox-dark, nord)
+    required: false
+    default: ""
+  status:
+    description: Status pill text, e.g. "Grinding"
+    required: false
+    default: ""
+  token:
+    description: Token used for the GitHub GraphQL API
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  output-dir:
+    description: Absolute path of the directory containing the rendered SVGs
+    value: ${{ steps.rice.outputs.output-dir }}
+  waybar-svg:
+    description: Path to the rendered waybar header
+    value: ${{ steps.rice.outputs.waybar-svg }}
+  neofetch-svg:
+    description: Path to the rendered neofetch card
+    value: ${{ steps.rice.outputs.neofetch-svg }}
+  repos-svg:
+    description: Path to the rendered repository showcase
+    value: ${{ steps.rice.outputs.repos-svg }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 9
+
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Build GitRice
+      shell: bash
+      run: pnpm build
+
+    - name: Render widgets
+      id: rice
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        INPUT_USERNAME: ${{ inputs.username || github.repository_owner }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_STATUS: ${{ inputs.status }}
+      run: node "${{ github.action_path }}/apps/action/dist/index.js"

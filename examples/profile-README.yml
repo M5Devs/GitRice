@@ -1,0 +1,54 @@
+# Example: render GitRice widgets inside a profile README repository.
+#
+# Copy this file to <your-profile-repo>/.github/workflows/rice.yml, commit a
+# .gitricerc.toml next to it, and the widgets refresh every night.
+name: GitRice
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".gitricerc.toml"
+      - ".github/workflows/rice.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitrice
+  cancel-in-progress: true
+
+jobs:
+  rice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render widgets
+        id: rice
+        uses: M5Devs/GitRice@main
+        with:
+          username: ${{ github.repository_owner }}
+          config: .gitricerc.toml
+          output: dist-rice
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report output
+        run: |
+          echo "output-dir: ${{ steps.rice.outputs.output-dir }}"
+          echo "waybar: ${{ steps.rice.outputs.waybar-svg }}"
+
+      - name: Commit refreshed widgets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist-rice
+          if git diff --cached --quiet; then
+            echo "widgets are already up to date"
+          else
+            git commit -m "chore: refresh GitRice widgets"
+            git push
+          fi

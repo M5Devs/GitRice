@@ -1,0 +1,29 @@
+{
+  "name": "@gitrice/action",
+  "version": "0.1.0",
+  "description": "GitRice CLI and GitHub Action entrypoint",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "./dist/cli.js",
+  "bin": {
+    "gitrice": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "tsx src/demo.ts",
+    "start": "node dist/cli.js",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@gitrice/core": "workspace:*",
+    "@gitrice/themes": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}

@@ -1,0 +1,66 @@
+/** Platform-agnostic data model. Every provider maps its API onto these types. */
+
+export type GitPlatform = 'github' | 'gitlab' | 'codeberg';
+
+export interface UserProfile {
+  login: string;
+  name: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  /** ISO-8601 account creation timestamp. */
+  createdAt: string;
+  followers: number;
+  following: number;
+  location: string | null;
+  company: string | null;
+  websiteUrl: string | null;
+}
+
+export interface UserStats {
+  totalStars: number;
+  totalForks: number;
+  totalRepos: number;
+  /**
+   * Commits in the provider's default contribution window. GitHub only exposes
+   * the trailing year cheaply, so the value is "commits in the last 12 months".
+   */
+  totalCommits: number;
+  commitWindow: 'last-year' | 'all-time';
+}
+
+export interface LanguageStat {
+  name: string;
+  /** Bytes of code attributed to this language. */
+  bytes: number;
+  /** Share of all bytes, 0-100, rounded to one decimal. */
+  percent: number;
+  /** Provider language color, e.g. `#3178c6`. */
+  color: string;
+}
+
+export interface RepoLanguage {
+  name: string;
+  color: string;
+}
+
+export interface RepositorySummary {
+  name: string;
+  description: string | null;
+  url: string;
+  stars: number;
+  forks: number;
+  language: RepoLanguage | null;
+  isPinned: boolean;
+  /** Weekly commit counts, oldest first. Empty when activity is unknown. */
+  activity: number[];
+}
+
+export interface GitProfileData {
+  platform: GitPlatform;
+  profile: UserProfile;
+  stats: UserStats;
+  languages: LanguageStat[];
+  repositories: RepositorySummary[];
+  /** ISO timestamp of the fetch. */
+  generatedAt: string;
+}

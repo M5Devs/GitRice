@@ -1,0 +1,65 @@
+/** WCAG 2.1 relative luminance and contrast helpers, used to keep text legible on any theme color. */
+
+const HEX_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function expandHex(hex: string): string {
+  const value = hex.trim();
+  if (!HEX_PATTERN.test(value)) {
+    throw new Error(`Invalid hex color: "${hex}"`);
+  }
+  if (value.length === 4) {
+    const [, r, g, b] = value;
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return value;
+}
+
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const value = expandHex(hex).slice(1);
+  return {
+    r: Number.parseInt(value.slice(0, 2), 16),
+    g: Number.parseInt(value.slice(2, 4), 16),
+    b: Number.parseInt(value.slice(4, 6), 16),
+  };
+}
+
+function channelLuminance(channel: number): number {
+  const srgb = channel / 255;
+  return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+}
+
+export function relativeLuminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(b);
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [
+    number,
+    number,
+  ];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+export interface ReadableTextOptions {
+  dark?: string;
+  light?: string;
+  /** Minimum ratio for the preferred option before falling back to the other one. */
+  threshold?: number;
+}
+
+/**
+ * Picks the most legible of two ink colors for a given background. Used for
+ * colored pills (active workspace, language badges) where the palette accent is
+ * too light for white text.
+ */
+export function readableTextOn(background: string, options: ReadableTextOptions = {}): string {
+  const dark = options.dark ?? '#11111b';
+  const light = options.light ?? '#ffffff';
+  const threshold = options.threshold ?? 4.5;
+  const darkRatio = contrastRatio(background, dark);
+  const lightRatio = contrastRatio(background, light);
+  if (darkRatio >= threshold && darkRatio >= lightRatio) return dark;
+  if (lightRatio >= threshold && lightRatio > darkRatio) return light;
+  return darkRatio >= lightRatio ? dark : light;
+}

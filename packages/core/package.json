@@ -1,0 +1,38 @@
+{
+  "name": "@gitrice/core",
+  "version": "0.1.0",
+  "description": "Config parsing, Git data providers and the Satori SVG rendering engine behind GitRice",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@gitrice/themes": "workspace:*",
+    "react": "^18.3.1",
+    "satori": "^0.12.1",
+    "smol-toml": "^1.3.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}
