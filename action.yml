@@ -28,9 +28,9 @@ inputs:
     required: false
     default: ""
   token:
-    description: Token used for the GitHub GraphQL API
+    description: Token used for the GitHub GraphQL API (defaults to github.token)
     required: false
-    default: ${{ github.token }}
+    default: ""
 
 outputs:
   output-dir:
@@ -58,21 +58,22 @@ runs:
       uses: actions/setup-node@v4
       with:
         node-version: 20
-        cache: pnpm
 
     - name: Install dependencies
       shell: bash
+      working-directory: ${{ github.action_path }}
       run: pnpm install --frozen-lockfile
 
     - name: Build GitRice
       shell: bash
+      working-directory: ${{ github.action_path }}
       run: pnpm build
 
     - name: Render widgets
       id: rice
       shell: bash
       env:
-        GITHUB_TOKEN: ${{ inputs.token }}
+        GITHUB_TOKEN: ${{ inputs.token || github.token }}
         INPUT_USERNAME: ${{ inputs.username || github.repository_owner }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_OUTPUT: ${{ inputs.output }}
