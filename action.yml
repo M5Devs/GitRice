@@ -52,7 +52,9 @@ runs:
     - name: Set up pnpm
       uses: pnpm/action-setup@v4
       with:
-        version: 9
+        # Must match `packageManager` in package.json: action-setup refuses to
+        # run when the input and the manifest disagree.
+        version: 9.15.9
 
     - name: Set up Node
       uses: actions/setup-node@v4
