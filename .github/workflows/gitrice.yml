@@ -8,7 +8,11 @@ on:
     branches: [master]
     paths:
       - ".gitricerc.toml"
+      - "action.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - "packages/core/**"
+      - "packages/themes/**"
       - "apps/action/**"
       - ".github/workflows/gitrice.yml"
 
