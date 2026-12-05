@@ -1,4 +1,4 @@
-import { getTheme, listThemes, themeNames } from '@gitrice/themes';
+import { getTheme, legibleAccent, listThemes, themeNames } from '@gitrice/themes';
 import { describe, expect, it } from 'vitest';
 import {
   ALL_SENTINELS,
@@ -403,6 +403,32 @@ describe('all languages', () => {
   });
 });
 
+describe('real avatar', () => {
+  const AVATAR =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBgQEAHAAD/2H1dQAAAABJRU5ErkJggg==';
+
+  const withAvatar = createMockProfile({
+    profile: {
+      ...data.profile,
+      avatarUrl: 'https://avatars.githubusercontent.com/u/1',
+      avatarDataUri: AVATAR,
+    },
+  });
+
+  it('renders the provider avatar as an embedded <image>', async () => {
+    const widget = await renderWidget('neofetch', withAvatar, CONFIG, { now: NOW });
+    expect(widget.svg).toContain('<image');
+    expect(widget.svg).toContain(`href="${AVATAR}"`);
+    // Rounded corners and a theme border come from the clip path and stroke.
+    expect(widget.svg).toMatch(/<image[^>]*clip-path=/);
+  });
+
+  it('keeps the geometric tile when no avatar is available', async () => {
+    const widget = await renderWidget('neofetch', data, CONFIG, { now: NOW });
+    expect(widget.svg).not.toContain('<image');
+  });
+});
+
 describe('organizations', () => {
   const org = createMockProfile({
     profile: {
@@ -492,6 +518,40 @@ describe('real data only', () => {
     const svg = await text();
     expect(svg).toContain('m5devs.dev');
     expect(svg).toContain('web');
+  });
+
+  it('labels the OS row from the platform, never a hardcoded string', () => {
+    expect(neofetchFacts(data, { now: NOW })[0]).toEqual(['os', 'GitHub']);
+    expect(neofetchFacts(createMockProfile({ platform: 'gitlab' }), { now: NOW })[0]).toEqual([
+      'os',
+      'GitLab',
+    ]);
+    expect(neofetchFacts(createMockProfile({ platform: 'codeberg' }), { now: NOW })[0]).toEqual([
+      'os',
+      'Codeberg',
+    ]);
+  });
+
+  it('lifts unreadable repository language dots too', async () => {
+    const theme = getTheme('catppuccin-mocha');
+    const dull = createMockProfile({
+      repositories: [
+        {
+          name: 'c-repo',
+          description: 'Written in C',
+          url: 'https://github.com/M5Devs/c-repo',
+          stars: 1,
+          forks: 0,
+          language: { name: 'C', color: '#555555' },
+          isPinned: false,
+          activity: [0, 1, 0],
+        },
+      ],
+    });
+    const widget = await renderWidget('repos', dull, CONFIG, { now: NOW, theme });
+
+    expect(widget.svg).not.toContain('fill="#555555"');
+    expect(widget.svg).toContain(legibleAccent(theme, '#555555'));
   });
 
   it('keeps the card height stable for the longest fact list', () => {

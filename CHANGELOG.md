@@ -4,6 +4,28 @@ All notable changes to GitRice are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-05
+
+### Added
+
+- The neofetch card renders the **real GitHub avatar**: `GitHubProvider` downloads `avatarUrl`
+  (160px CDN variant), sniffs the image type from the magic bytes and embeds it as a base64 data
+  URI, so the SVG is self-contained and needs no network at render or view time. The avatar is
+  drawn with theme rounded corners and a tinted border.
+- `sniffImageType` / `fetchAvatarDataUri` / `embedAvatar` exported from `@gitrice/core`; the
+  provider accepts `embedAvatar: false` to skip the extra request.
+- Platform labels (`platformLabel`) drive the `os` fact and the waybar suffix, so GitLab/Codeberg
+  adapters will not print "GitHub".
+
+### Changed
+
+- Repository language dots use the same WCAG `legibleAccent` lift as the neofetch bars.
+
+### Fixed
+
+- A corrupt or mislabelled avatar payload is rejected before rendering instead of throwing inside
+  Satori, which parses image headers to size the element.
+
 ## [0.3.0] — 2026-12-05
 
 ### Added
@@ -57,6 +79,7 @@ All notable changes to GitRice are documented here. The format follows
 - WaybarHeader, NeofetchCard and RepoShowcase widgets, the `pnpm demo` gallery and the AGPL/CC0
   licensing split.
 
+[0.4.0]: https://github.com/M5Devs/GitRice/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/M5Devs/GitRice/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/M5Devs/GitRice/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/M5Devs/GitRice/releases/tag/v0.1.0

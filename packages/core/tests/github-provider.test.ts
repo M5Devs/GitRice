@@ -161,6 +161,11 @@ function makeFetch(handlers: FetchHandlers = {}): {
 } {
   const calls: RecordedCall[] = [];
   const fetch: FetchLike = async (url, init) => {
+    // Avatar downloads are not GraphQL calls; keep them out of `calls` so the
+    // request-shape assertions stay about the API.
+    if (url.includes('avatars.githubusercontent.com')) {
+      return new Response('', { status: 404 });
+    }
     calls.push({ url, init });
     const query = String((JSON.parse(String(init?.body)) as { query: string }).query);
     if (query.includes('GitRiceOrgMembers')) {
@@ -344,6 +349,59 @@ describe('GitHubProvider', () => {
       expect(body.query).not.toContain('user(login:');
     }
     expect(String(calls[0]?.init?.body)).toContain('... on Organization');
+  });
+
+  it('embeds the avatar as a base64 data URI', async () => {
+    const { fetch: graphqlFetch } = makeFetch();
+    const avatarCalls: string[] = [];
+    const bytes = new Uint8Array(
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBgQEAHAAD/2H1dQAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    );
+    const fetch: FetchLike = async (url, init) => {
+      if (url.includes('avatars.githubusercontent.com')) {
+        avatarCalls.push(url);
+        return new Response(bytes, {
+          status: 200,
+          headers: { 'content-type': 'image/png' },
+        });
+      }
+      return graphqlFetch(url, init);
+    };
+
+    const provider = new GitHubProvider({ token: 'test-token', fetch, now: () => NOW });
+    const data = await provider.fetchProfile('M5Devs');
+
+    expect(data.profile.avatarDataUri).toBe(
+      `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`,
+    );
+    // 160px is enough for the 52px tile at 3x and keeps the SVG small.
+    expect(avatarCalls[0]).toContain('s=160');
+  });
+
+  it('skips the avatar download when asked to', async () => {
+    const { fetch: graphqlFetch } = makeFetch();
+    let avatarCalls = 0;
+    const fetch: FetchLike = async (url, init) => {
+      if (url.includes('avatars.githubusercontent.com')) {
+        avatarCalls += 1;
+        return new Response('nope', { status: 500 });
+      }
+      return graphqlFetch(url, init);
+    };
+
+    const provider = new GitHubProvider({
+      token: 'test-token',
+      fetch,
+      now: () => NOW,
+      embedAvatar: false,
+    });
+    const data = await provider.fetchProfile('M5Devs');
+
+    expect(data.profile.avatarDataUri).toBeNull();
+    expect(avatarCalls).toBe(0);
   });
 
   it('wraps network failures', async () => {

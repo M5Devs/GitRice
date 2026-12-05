@@ -1,3 +1,4 @@
+import { embedAvatar } from '../avatar.js';
 import { languageColor } from '../languages.js';
 import type { GitProfileData, LanguageStat, RepoLanguage } from '../types.js';
 import type { FetchLike, FetchProfileOptions, GitDataProvider } from './types.js';
@@ -168,6 +169,8 @@ export interface GitHubProviderOptions {
   endpoint?: string;
   fetch?: FetchLike;
   now?: () => Date;
+  /** Download the avatar as a base64 data URI so renders stay offline (default: true). */
+  embedAvatar?: boolean;
 }
 
 export class GitHubProvider implements GitDataProvider {
@@ -231,7 +234,7 @@ export class GitHubProvider implements GitDataProvider {
       fetchImpl,
     );
 
-    return {
+    const data: GitProfileData = {
       platform: 'github',
       generatedAt: now.toISOString(),
       profile: {
@@ -241,6 +244,7 @@ export class GitHubProvider implements GitDataProvider {
         // Organizations describe themselves through `description`.
         bio: owner.bio ?? owner.description ?? null,
         avatarUrl: owner.avatarUrl,
+        avatarDataUri: null,
         createdAt: owner.createdAt,
         // Organizations have members rather than followers; both may be hidden.
         followers: owner.followers?.totalCount ?? memberCount,
@@ -270,6 +274,11 @@ export class GitHubProvider implements GitDataProvider {
         activity: activity[index] ?? [],
       })),
     };
+
+    // Embed the avatar bytes so the renderer never touches the network: GitHub's
+    // Camo proxy would otherwise refetch (and rate-limit) on every page view.
+    const shouldEmbed = options.embedAvatar ?? this.options.embedAvatar ?? true;
+    return shouldEmbed ? embedAvatar(data, { fetch: fetchImpl }) : data;
   }
 
   private async request<T>(

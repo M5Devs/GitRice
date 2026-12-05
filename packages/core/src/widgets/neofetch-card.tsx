@@ -1,6 +1,14 @@
 import { legibleAccent, type Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
-import { formatCompact, formatUptime, truncate, xpLabel, xpLevel } from '../format.js';
+import {
+  formatCompact,
+  formatUptime,
+  platformLabel,
+  truncate,
+  withAlpha,
+  xpLabel,
+  xpLevel,
+} from '../format.js';
 import {
   ANIM_SENTINEL,
   type AnimationPlan,
@@ -152,7 +160,7 @@ export function neofetchFacts(
 ): Array<[string, string]> {
   const { profile, stats } = data;
   const now = options.now ?? new Date();
-  const facts: Array<[string, string]> = [['os', 'GitHub']];
+  const facts: Array<[string, string]> = [['os', platformLabel(data.platform)]];
 
   const host = websiteHost(profile.websiteUrl);
   if (host) facts.push(['web', host]);
@@ -238,13 +246,17 @@ export function NeofetchCard({
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <PixelTile theme={theme} />
+              {profile.avatarDataUri ? (
+                <Avatar src={profile.avatarDataUri} theme={theme} />
+              ) : (
+                <PixelTile theme={theme} />
+              )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 18, fontWeight: 700, color: colors.text }}>
                   {profile.name ?? profile.login}
                 </span>
                 <span style={{ fontSize: 10, color: colors.textFaint }}>
-                  @{profile.login} · {data.platform}
+                  @{profile.login} · {platformLabel(data.platform)}
                 </span>
                 {profile.location ? (
                   <span style={{ fontSize: 10, color: colors.textMuted }}>
@@ -473,6 +485,28 @@ function LanguageBar({
   );
 }
 
+const AVATAR_PX = 52;
+
+/** Real GitHub avatar, embedded as a data URI so the SVG renders offline. */
+function Avatar({ src, theme }: { src: string; theme: Theme }): ReactElement {
+  return (
+    <img
+      src={src}
+      width={AVATAR_PX}
+      height={AVATAR_PX}
+      alt=""
+      style={{
+        width: AVATAR_PX,
+        height: AVATAR_PX,
+        objectFit: 'cover',
+        borderRadius: theme.radii.md,
+        border: `1px solid ${withAlpha(theme.colors.primary, 0.45)}`,
+      }}
+    />
+  );
+}
+
+/** Fallback tile for mock data and offline renders. */
 function PixelTile({ theme }: { theme: Theme }): ReactElement {
   const palette = [theme.colors.surfaceRaised, theme.colors.primary, theme.colors.accent] as const;
   const matrix = [

@@ -35,6 +35,9 @@ under <code>prefers-reduced-motion</code>.</sub>
 - **Every language, legible** — `maxLanguages = 0` (or `"all"`) draws everything the API returns,
   wrapping into two columns past eight rows. GitHub's darker language colours (C is `#555555`) are
   lifted with the WCAG `contrastRatio` helper until they read on the theme surface.
+- **Your real avatar** — the provider downloads `avatarUrl`, asks GitHub's CDN for a 160px variant,
+  and embeds the bytes as a `data:image/…;base64,…` URI, so the SVG stays self-contained and renders
+  offline. Corrupt or unreachable avatars fall back to the geometric tile instead of breaking a run.
 - **Rare SVG, no JavaScript** — a tiled `<pattern>` dot-matrix wallpaper, an `feGaussianBlur`
   `<filter>` glow with a `<linearGradient>` border sweep, and SMIL `<animate begin="click">` on the
   workspace chips. All of it is inert-but-valid inside GitHub's Camo `<img>` proxy.
@@ -240,14 +243,16 @@ Marketplace requires.
 
 1. `loadConfig()` parses `.gitricerc.toml` with `smol-toml` and validates it with `zod`.
 2. `GitHubProvider` issues two GraphQL requests: one profile query (owner, stats, pinned repos,
-   per-repo language bytes) and one aliased activity query that buckets commit history into
-   eight weekly sparkline slots. Organizations get a third, best-effort request for the member
+   per-repo language bytes, `avatarUrl`) and one aliased activity query that buckets commit history
+   into eight weekly sparkline slots. Organizations get a third, best-effort request for the member
    count — org member lists need permissions many tokens lack, so a denial renders as "unknown"
-   rather than failing the run.
+   rather than failing the run. The avatar is then downloaded once and embedded as base64
+   (`embedAvatar`), which keeps the render free of network calls; pass `embedAvatar: false` to the
+   provider to skip it.
 3. Each widget is a Satori element tree (`display: flex` only — Satori has no CSS grid). Heights
    are derived from the data so nothing is clipped.
-4. `renderSvg()` writes the SVG with `embedFont: true`: every glyph becomes a vector outline, so
-   the output needs no web fonts and no network access.
+4. `renderSvg()` writes the SVG with `embedFont: true`: every glyph becomes a vector outline and
+   the avatar is already inline, so the output needs no web fonts and no network access.
 5. Decorated elements are painted with a sentinel colour, then rewritten: the sentinel is swapped
    for the real colour plus a class, and a `<style>` block of keyframes and a `<defs>` block
    (pattern, gradient, filter) are injected. Satori itself drops `id`/`class` and cannot emit

@@ -1,6 +1,6 @@
 {
   "name": "@gitrice/action",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "GitRice CLI and GitHub Action entrypoint",
   "license": "AGPL-3.0-only",
   "type": "module",

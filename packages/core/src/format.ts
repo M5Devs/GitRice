@@ -1,4 +1,5 @@
 import type { Theme } from '@gitrice/themes';
+import type { GitPlatform } from './types.js';
 
 /** 1234 -> "1.2k", 12400 -> "12.4k", 1200000 -> "1.2m". */
 export function formatCompact(value: number): string {
@@ -92,4 +93,16 @@ export function withAlpha(hex: string, alpha: number): string {
   const g = Number.parseInt(normalized.slice(2, 4), 16);
   const b = Number.parseInt(normalized.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${Math.min(1, Math.max(0, alpha))})`;
+}
+
+/** Display name of a platform, e.g. `github` -> `GitHub`. */
+export function platformLabel(platform: GitPlatform): string {
+  switch (platform) {
+    case 'github':
+      return 'GitHub';
+    case 'gitlab':
+      return 'GitLab';
+    case 'codeberg':
+      return 'Codeberg';
+  }
 }

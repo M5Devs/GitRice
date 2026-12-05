@@ -1,6 +1,6 @@
 import { inkOn, type Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
-import { formatCompact, formatUptime, statusTone } from '../format.js';
+import { formatCompact, formatUptime, platformLabel, statusTone } from '../format.js';
 import { ANIM_SENTINEL, type AnimationPlan, REDUCED_MOTION } from '../render/animate.js';
 import { GLOW_ID, glowFilter } from '../render/defs.js';
 import type { GitProfileData } from '../types.js';
@@ -140,7 +140,9 @@ export function WaybarHeader({
             <span style={{ fontSize: 13, fontWeight: 700, color: colors.text }}>
               {data.profile.login}
             </span>
-            <span style={{ fontSize: 10, color: colors.textFaint }}>{data.platform}</span>
+            <span style={{ fontSize: 10, color: colors.textFaint }}>
+              {platformLabel(data.platform)}
+            </span>
           </div>
         </div>
 

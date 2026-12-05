@@ -14,6 +14,8 @@ export interface FetchProfileOptions extends ProviderOptions {
   repoLimit?: number;
   /** Number of weekly buckets used for per-repo activity sparklines. */
   activityWeeks?: number;
+  /** Downloads the avatar as a base64 data URI (default: true on GitHub). */
+  embedAvatar?: boolean;
 }
 
 /**

@@ -1,3 +1,11 @@
+export type { AvatarOptions } from './avatar.js';
+export {
+  AVATAR_SIZE,
+  avatarSourceUrl,
+  embedAvatar,
+  fetchAvatarDataUri,
+  sniffImageType,
+} from './avatar.js';
 export type {
   ConfigIssue,
   ConfigOverrides,
@@ -17,6 +25,7 @@ export type { StatusTone } from './format.js';
 export {
   formatCompact,
   formatUptime,
+  platformLabel,
   statusTone,
   truncate,
   withAlpha,

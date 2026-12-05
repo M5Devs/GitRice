@@ -1,6 +1,6 @@
 {
   "name": "@gitrice/themes",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Ricing color palettes for GitRice widgets",
   "license": "AGPL-3.0-only",
   "type": "module",

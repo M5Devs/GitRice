@@ -1,4 +1,4 @@
-import type { Theme } from '@gitrice/themes';
+import { legibleAccent, type Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { formatCompact, truncate, withAlpha } from '../format.js';
 import type { AnimationPlan } from '../render/animate.js';
@@ -255,7 +255,8 @@ interface RepoCardProps {
 
 function RepoCard({ repo, theme, featured, width, animate }: RepoCardProps): ReactElement {
   const { colors, radii } = theme;
-  const accent = repo.language?.color ?? colors.textFaint;
+  // Same WCAG lift as the neofetch bars: C's #555555 must not vanish on dark cards.
+  const accent = repo.language ? legibleAccent(theme, repo.language.color) : colors.textFaint;
 
   return (
     <div

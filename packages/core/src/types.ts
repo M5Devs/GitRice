@@ -12,6 +12,11 @@ export interface UserProfile {
   name: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  /**
+   * Base64 data URI of the avatar, filled in by `embedAvatar` so a render never
+   * needs the network. `null` falls back to the geometric tile.
+   */
+  avatarDataUri: string | null;
   /** ISO-8601 account creation timestamp. */
   createdAt: string;
   /** `null` when the provider cannot expose it (org member lists are privileged). */

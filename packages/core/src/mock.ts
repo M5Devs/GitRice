@@ -12,6 +12,7 @@ export function createMockProfile(overrides: Partial<GitProfileData> = {}): GitP
       name: 'M5Devs',
       bio: 'Ricing Linux, shipping ROMs, and wiring TypeScript at 2am.',
       avatarUrl: null,
+      avatarDataUri: null,
       createdAt: '2020-03-14T00:00:00.000Z',
       followers: 412,
       following: 87,
