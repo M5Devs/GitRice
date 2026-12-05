@@ -1,6 +1,7 @@
 import type { Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { withAlpha } from '../format.js';
+import { ANIM_SENTINEL } from '../render/animate.js';
 
 /** All GitRice widgets share a 1000px canvas so they stack cleanly in a README. */
 export const WIDGET_WIDTH = 1000;
@@ -40,6 +41,42 @@ export interface SparkbarsProps {
   gap?: number;
   /** Alpha applied to the shortest bar. */
   minOpacity?: number;
+  /** Paint sentinels so the renderer can attach the grow-up animation. */
+  animate?: boolean;
+}
+
+export interface SparkBar {
+  height: number;
+  fill: string;
+}
+
+export interface SparkGeometry {
+  width: number;
+  height: number;
+  gap?: number;
+  minOpacity?: number;
+}
+
+/**
+ * Pure bar math shared by the widget and its animation plan, so both agree on
+ * geometry and colours.
+ */
+export function sparkBars(
+  values: readonly number[],
+  color: string,
+  { width, height, gap = 2, minOpacity = 0.3 }: SparkGeometry,
+): { barWidth: number; bars: SparkBar[] } {
+  const series = values.length > 0 ? values : new Array<number>(8).fill(0);
+  const max = Math.max(1, ...series);
+  const barWidth = Math.max(1.5, (width - gap * (series.length - 1)) / series.length);
+  const bars = series.map((value) => {
+    const ratio = value / max;
+    return {
+      height: Math.max(2, Math.round(ratio * height)),
+      fill: withAlpha(color, minOpacity + (1 - minOpacity) * ratio),
+    };
+  });
+  return { barWidth, bars };
 }
 
 /**
@@ -53,10 +90,9 @@ export function Sparkbars({
   height,
   gap = 2,
   minOpacity = 0.3,
+  animate = false,
 }: SparkbarsProps): ReactElement {
-  const series = values.length > 0 ? values : new Array<number>(8).fill(0);
-  const max = Math.max(1, ...series);
-  const barWidth = Math.max(1.5, (width - gap * (series.length - 1)) / series.length);
+  const { barWidth, bars } = sparkBars(values, color, { width, height, gap, minOpacity });
 
   return (
     <div
@@ -68,22 +104,18 @@ export function Sparkbars({
         height,
       }}
     >
-      {series.map((value, index) => {
-        const ratio = value / max;
-        const barHeight = Math.max(2, Math.round(ratio * height));
-        return (
-          <div
-            key={`bar-${index}`}
-            style={{
-              display: 'flex',
-              width: barWidth,
-              height: barHeight,
-              borderRadius: 1.5,
-              background: withAlpha(color, minOpacity + (1 - minOpacity) * ratio),
-            }}
-          />
-        );
-      })}
+      {bars.map((bar, index) => (
+        <div
+          key={`bar-${index}`}
+          style={{
+            display: 'flex',
+            width: barWidth,
+            height: bar.height,
+            borderRadius: 1.5,
+            background: animate ? ANIM_SENTINEL : bar.fill,
+          }}
+        />
+      ))}
     </div>
   );
 }

@@ -8,32 +8,10 @@ const WEEK_MS = 7 * 86_400_000;
 
 const PROFILE_QUERY = /* GraphQL */ `
   query GitRiceProfile($login: String!) {
-    user(login: $login) {
+    repositoryOwner(login: $login) {
+      __typename
       login
-      name
-      bio
       avatarUrl(size: 240)
-      createdAt
-      location
-      company
-      websiteUrl
-      followers {
-        totalCount
-      }
-      following {
-        totalCount
-      }
-      contributionsCollection {
-        totalCommitContributions
-        restrictedContributionsCount
-      }
-      pinnedItems(first: 6, types: [REPOSITORY]) {
-        nodes {
-          ... on Repository {
-            name
-          }
-        }
-      }
       repositories(
         first: 100
         ownerAffiliations: [OWNER]
@@ -63,6 +41,59 @@ const PROFILE_QUERY = /* GraphQL */ `
           }
         }
       }
+      ... on User {
+        name
+        bio
+        createdAt
+        location
+        company
+        websiteUrl
+        followers {
+          totalCount
+        }
+        following {
+          totalCount
+        }
+        contributionsCollection {
+          totalCommitContributions
+          restrictedContributionsCount
+        }
+        pinnedItems(first: 6, types: [REPOSITORY]) {
+          nodes {
+            ... on Repository {
+              name
+            }
+          }
+        }
+      }
+      ... on Organization {
+        name
+        description
+        createdAt
+        location
+        websiteUrl
+        pinnedItems(first: 6, types: [REPOSITORY]) {
+          nodes {
+            ... on Repository {
+              name
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+/**
+ * Member counts need org permissions that many tokens (notably GitHub App
+ * installations) do not have, so they are fetched separately and tolerated.
+ */
+const ORG_MEMBERS_QUERY = /* GraphQL */ `
+  query GitRiceOrgMembers($login: String!) {
+    organization(login: $login) {
+      membersWithRole {
+        totalCount
+      }
     }
   }
 `;
@@ -83,22 +114,28 @@ interface GitHubRepoNode {
   languages: { edges: GitHubLanguageEdge[] } | null;
 }
 
-interface GitHubUser {
+/**
+ * `repositoryOwner` returns a `User` or an `Organization`; fields that only
+ * exist on one of them are optional because GraphQL omits the other fragment.
+ */
+interface GitHubOwner {
+  __typename: string;
   login: string;
-  name: string | null;
-  bio: string | null;
   avatarUrl: string | null;
   createdAt: string;
+  name: string | null;
+  bio?: string | null;
+  description?: string | null;
   location: string | null;
-  company: string | null;
+  company?: string | null;
   websiteUrl: string | null;
-  followers: { totalCount: number } | null;
-  following: { totalCount: number } | null;
-  contributionsCollection: {
+  followers?: { totalCount: number } | null;
+  following?: { totalCount: number } | null;
+  contributionsCollection?: {
     totalCommitContributions: number;
     restrictedContributionsCount: number;
   } | null;
-  pinnedItems: { nodes: Array<{ name: string } | null> } | null;
+  pinnedItems?: { nodes: Array<{ name: string } | null> } | null;
   repositories: { totalCount: number; nodes: Array<GitHubRepoNode | null> } | null;
 }
 
@@ -108,11 +145,11 @@ interface GraphQlEnvelope<T> {
 }
 
 interface ProfileData {
-  user: GitHubUser | null;
+  repositoryOwner: GitHubOwner | null;
 }
 
 interface ActivityData {
-  user: Record<string, ActivityRepo | null> | null;
+  repositoryOwner: Record<string, ActivityRepo | null> | null;
 }
 
 interface CommitHistoryNode {
@@ -162,15 +199,17 @@ export class GitHubProvider implements GitDataProvider {
       token,
       fetchImpl,
     );
-    const user = payload?.user;
-    if (!user) {
-      throw new ProviderError('github', `GitHub user "${username}" was not found`);
+    const owner = payload?.repositoryOwner;
+    if (!owner) {
+      throw new ProviderError('github', `No GitHub user or organization named "${username}"`);
     }
 
+    const kind = owner.__typename === 'Organization' ? 'organization' : 'user';
+
     const pinnedNames = new Set(
-      (user.pinnedItems?.nodes ?? []).flatMap((node) => (node ? [node.name] : [])),
+      (owner.pinnedItems?.nodes ?? []).flatMap((node) => (node ? [node.name] : [])),
     );
-    const repoNodes = (user.repositories?.nodes ?? []).filter(
+    const repoNodes = (owner.repositories?.nodes ?? []).filter(
       (node): node is GitHubRepoNode => node !== null,
     );
 
@@ -179,6 +218,9 @@ export class GitHubProvider implements GitDataProvider {
       return pinnedDelta !== 0 ? pinnedDelta : b.stargazerCount - a.stargazerCount;
     });
     const selected = ranked.slice(0, repoLimit);
+
+    const memberCount =
+      kind === 'organization' ? await this.fetchMemberCount(owner.login, token, fetchImpl) : null;
 
     const activity = await this.fetchActivity(
       username,
@@ -193,24 +235,27 @@ export class GitHubProvider implements GitDataProvider {
       platform: 'github',
       generatedAt: now.toISOString(),
       profile: {
-        login: user.login,
-        name: user.name,
-        bio: user.bio,
-        avatarUrl: user.avatarUrl,
-        createdAt: user.createdAt,
-        followers: user.followers?.totalCount ?? 0,
-        following: user.following?.totalCount ?? 0,
-        location: user.location,
-        company: user.company,
-        websiteUrl: user.websiteUrl,
+        kind,
+        login: owner.login,
+        name: owner.name,
+        // Organizations describe themselves through `description`.
+        bio: owner.bio ?? owner.description ?? null,
+        avatarUrl: owner.avatarUrl,
+        createdAt: owner.createdAt,
+        // Organizations have members rather than followers; both may be hidden.
+        followers: owner.followers?.totalCount ?? memberCount,
+        following: owner.following?.totalCount ?? 0,
+        location: owner.location,
+        company: owner.company ?? null,
+        websiteUrl: owner.websiteUrl,
       },
       stats: {
         totalStars: repoNodes.reduce((sum, repo) => sum + repo.stargazerCount, 0),
         totalForks: repoNodes.reduce((sum, repo) => sum + repo.forkCount, 0),
-        totalRepos: user.repositories?.totalCount ?? repoNodes.length,
+        totalRepos: owner.repositories?.totalCount ?? repoNodes.length,
         totalCommits:
-          (user.contributionsCollection?.totalCommitContributions ?? 0) +
-          (user.contributionsCollection?.restrictedContributionsCount ?? 0),
+          (owner.contributionsCollection?.totalCommitContributions ?? 0) +
+          (owner.contributionsCollection?.restrictedContributionsCount ?? 0),
         commitWindow: 'last-year',
       },
       languages: aggregateLanguages(repoNodes),
@@ -272,6 +317,21 @@ export class GitHubProvider implements GitDataProvider {
     return payload.data ?? null;
   }
 
+  private async fetchMemberCount(
+    login: string,
+    token: string,
+    fetchImpl: FetchLike,
+  ): Promise<number | null> {
+    try {
+      const data = await this.request<{
+        organization: { membersWithRole: { totalCount: number } | null } | null;
+      }>(ORG_MEMBERS_QUERY, { login }, token, fetchImpl);
+      return data?.organization?.membersWithRole?.totalCount ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   private async fetchActivity(
     username: string,
     repos: GitHubRepoNode[],
@@ -307,7 +367,7 @@ export class GitHubProvider implements GitDataProvider {
     });
 
     const query = `query GitRiceActivity(${variableDefs.join(', ')}) {
-      user(login: $login) {
+      repositoryOwner(login: $login) {
         ${selections.join('\n')}
       }
     }`;
@@ -316,7 +376,7 @@ export class GitHubProvider implements GitDataProvider {
 
     const buckets = new Map<string, number[]>();
     withHistory.forEach((repo, index) => {
-      const entry = data?.user?.[`r${index}`];
+      const entry = data?.repositoryOwner?.[`r${index}`];
       const nodes = entry?.defaultBranchRef?.target?.history?.nodes ?? [];
       const counts = new Array<number>(weeks).fill(0);
       for (const node of nodes) {

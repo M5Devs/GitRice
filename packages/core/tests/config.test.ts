@@ -43,6 +43,7 @@ describe('parseConfig', () => {
       theme: 'catppuccin-mocha',
       status: 'Grinding',
       outputDir: 'dist-rice',
+      animate: true,
       widgets: [...widgetIds],
       waybar: { showWorkspaces: true, workspaces: 3 },
       neofetch: { showXp: true, maxLanguages: 4 },
@@ -60,7 +61,18 @@ describe('parseConfig', () => {
     expect(config.waybar.showWorkspaces).toBe(false);
     expect(config.neofetch.maxLanguages).toBe(6);
     expect(config.neofetch.showXp).toBe(false);
+    expect(config.neofetch.shell).toBeUndefined();
     expect(config.repos).toEqual({ limit: 3, columns: 2, featured: false });
+  });
+
+  it('accepts an animation toggle and an optional shell line', () => {
+    const config = parseConfig(`${MINIMAL}animate = false\n\n[neofetch]\nshell = "  zsh 5.9  "\n`);
+    expect(config.animate).toBe(false);
+    expect(config.neofetch.shell).toBe('zsh 5.9');
+  });
+
+  it('rejects an empty shell string', () => {
+    expect(() => parseConfig(`${MINIMAL}\n[neofetch]\nshell = "   "\n`)).toThrow(ConfigError);
   });
 
   it('trims the status pill', () => {

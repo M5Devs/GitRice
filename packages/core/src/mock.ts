@@ -7,6 +7,7 @@ export function createMockProfile(overrides: Partial<GitProfileData> = {}): GitP
     platform: 'github',
     generatedAt: '2025-01-01T00:00:00.000Z',
     profile: {
+      kind: 'user',
       login: 'M5Devs',
       name: 'M5Devs',
       bio: 'Ricing Linux, shipping ROMs, and wiring TypeScript at 2am.',

@@ -1,8 +1,10 @@
 import type { Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { formatCompact, truncate, withAlpha } from '../format.js';
+import type { AnimationPlan } from '../render/animate.js';
+import { REDUCED_MOTION } from '../render/animate.js';
 import type { GitProfileData, RepositorySummary } from '../types.js';
-import { Dot, fontStack, Metric, Sparkbars, WIDGET_WIDTH } from './shared.js';
+import { Dot, fontStack, Metric, Sparkbars, sparkBars, WIDGET_WIDTH } from './shared.js';
 
 export const showcaseLayout = {
   width: WIDGET_WIDTH,
@@ -12,6 +14,47 @@ export const showcaseLayout = {
   cardHeight: 150,
   columns: 3,
 } as const;
+
+// `backwards` + a `from`-only keyframe keeps the natural height as the
+// fallback, so a stalled animation can never flatten the sparkline.
+const GROW_CSS = `${REDUCED_MOTION}@keyframes gitrice-grow{from{transform:scaleY(0)}}.gitrice-spark{transform-box:fill-box;transform-origin:center bottom;animation:gitrice-grow .7s cubic-bezier(.22,.61,.36,1) backwards}}`;
+
+export interface ShowcaseAnimationOptions {
+  limit: number;
+  featured: boolean;
+  columns: number;
+}
+
+/** Animation for the per-repo commit sparklines. */
+export function showcaseAnimation(
+  data: GitProfileData,
+  theme: Theme,
+  { limit, featured, columns }: ShowcaseAnimationOptions,
+): AnimationPlan {
+  const repos = data.repositories.slice(0, limit);
+  const rows = layoutRepoRows(repos, featured, columns);
+  const paints: AnimationPlan['paints'] = [];
+
+  for (const row of rows) {
+    for (const slot of row) {
+      const isFeatured = featured && slot.units > 1;
+      const { bars } = sparkBars(
+        slot.repo.activity,
+        isFeatured ? theme.colors.primary : theme.colors.secondary,
+        {
+          width: isFeatured ? 170 : 72,
+          height: isFeatured ? 38 : 22,
+          gap: isFeatured ? 3 : 2,
+        },
+      );
+      bars.forEach((bar, index) => {
+        paints.push({ fill: bar.fill, className: 'gitrice-spark', delay: index * 0.04 });
+      });
+    }
+  }
+
+  return { css: GROW_CSS, paints };
+}
 
 export interface RepoSlot {
   repo: RepositorySummary;
@@ -94,6 +137,8 @@ export interface RepoShowcaseProps {
   limit?: number;
   featured?: boolean;
   columns?: number;
+  /** Paint sparkline bars with the animation sentinel. */
+  animate?: boolean;
 }
 
 export function RepoShowcase({
@@ -102,6 +147,7 @@ export function RepoShowcase({
   limit = 6,
   featured = true,
   columns = showcaseLayout.columns,
+  animate = false,
 }: RepoShowcaseProps): ReactElement {
   const { colors, radii } = theme;
   const repos = data.repositories.slice(0, limit);
@@ -169,6 +215,7 @@ export function RepoShowcase({
                 theme={theme}
                 featured={featured && slot.units > 1}
                 width={slot.units * unitWidth + (slot.units - 1) * showcaseLayout.gap}
+                animate={animate}
               />
             ))}
           </div>
@@ -183,9 +230,10 @@ interface RepoCardProps {
   theme: Theme;
   featured: boolean;
   width: number;
+  animate: boolean;
 }
 
-function RepoCard({ repo, theme, featured, width }: RepoCardProps): ReactElement {
+function RepoCard({ repo, theme, featured, width, animate }: RepoCardProps): ReactElement {
   const { colors, radii } = theme;
   const accent = repo.language?.color ?? colors.textFaint;
 
@@ -239,16 +287,18 @@ function RepoCard({ repo, theme, featured, width }: RepoCardProps): ReactElement
           <span style={{ fontSize: 11, color: colors.textFaint }}>↗</span>
         </div>
 
-        <span
-          style={{
-            display: 'flex',
-            fontSize: featured ? 11 : 10,
-            lineHeight: 1.45,
-            color: colors.textMuted,
-          }}
-        >
-          {truncate(repo.description ?? 'no description — mysterious project', featured ? 165 : 84)}
-        </span>
+        {repo.description ? (
+          <span
+            style={{
+              display: 'flex',
+              fontSize: featured ? 11 : 10,
+              lineHeight: 1.45,
+              color: colors.textMuted,
+            }}
+          >
+            {truncate(repo.description, featured ? 165 : 84)}
+          </span>
+        ) : null}
       </div>
 
       <div
@@ -263,7 +313,7 @@ function RepoCard({ repo, theme, featured, width }: RepoCardProps): ReactElement
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <Dot color={accent} size={7} />
             <span style={{ fontSize: 10, color: colors.textMuted }}>
-              {repo.language?.name ?? 'text'}
+              {repo.language?.name ?? '—'}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -278,6 +328,7 @@ function RepoCard({ repo, theme, featured, width }: RepoCardProps): ReactElement
           width={featured ? 170 : 72}
           height={featured ? 38 : 22}
           gap={featured ? 3 : 2}
+          animate={animate}
         />
       </div>
     </div>

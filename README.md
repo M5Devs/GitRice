@@ -5,25 +5,33 @@ header, a terminal neofetch card and a bento repository grid — as plain, self-
 you drop into a profile README. No screenshots, no image hosting, no JavaScript at display time.
 
 <p align="center">
-  <img src="docs/preview-waybar.svg" alt="GitRice waybar header widget" width="1000">
+  <img src="dist-rice/waybar.svg" alt="GitRice waybar header widget" width="1000">
 </p>
 
 <p align="center">
-  <img src="docs/preview-neofetch.svg" alt="GitRice neofetch card widget" width="1000">
+  <img src="dist-rice/neofetch.svg" alt="GitRice neofetch card widget" width="1000">
 </p>
 
 <p align="center">
-  <img src="docs/preview-repos.svg" alt="GitRice bento repository showcase" width="1000">
+  <img src="dist-rice/repos.svg" alt="GitRice bento repository showcase" width="1000">
 </p>
 
-<sub>Rendered from mock data by <code>pnpm preview</code> — every number above is fake on purpose.</sub>
+<sub>Live output for the <a href="https://github.com/M5Devs">M5Devs</a> organization, refreshed nightly
+by <a href=".github/workflows/gitrice.yml"><code>.github/workflows/gitrice.yml</code></a>. Every
+number above is read from the GitHub API. The widgets animate in a browser and render statically
+under <code>prefers-reduced-motion</code>.</sub>
 
 - **Pure SVG output** — Satori renders flexbox layouts into `<svg>`, with glyph outlines embedded,
   so the files look identical on GitHub, in a browser or in a README preview.
 - **Theme-driven** — Catppuccin Mocha/Latte, Tokyo Night, Gruvbox Dark and Nord ship out of the
   box, typed end to end.
-- **Data, not fake screenshots** — your stars, commits, top languages and pinned repositories come
-  from the GitHub GraphQL API on every run.
+- **Data, not fake screenshots** — stars, repos, languages, uptime and pinned projects come from
+  the GitHub GraphQL API on every run. Nothing is invented: no placeholder shell, host or bio.
+- **Users and organizations** — one `repositoryOwner` query covers both; organizations relabel the
+  audience as _members_ and the commit counter as _repos_.
+- **Animated, still plain SVG** — the status dot pulse, XP bar fill-in, blinking prompt cursor and
+  growing sparklines are CSS keyframes inside the file. They honour `prefers-reduced-motion` and
+  switch off with `animate = false`.
 - **Platform-agnostic core** — the renderer only knows a `GitDataProvider` interface. GitHub is
   implemented; GitLab and Codeberg plug in without touching a widget.
 
@@ -37,7 +45,7 @@ cd GitRice
 pnpm install
 
 pnpm demo    # renders every widget in every theme into ./demo-output
-pnpm test    # 130 unit tests, including SVG validity for all 3 widgets
+pnpm test    # 147 unit tests, including SVG validity for all 3 widgets
 ```
 
 Open `demo-output/index.html` for the full theme gallery.
@@ -55,18 +63,18 @@ That writes `waybar.svg`, `neofetch.svg`, `repos.svg` and a `manifest.json` into
 
 ## Widgets
 
-| Widget           | What it renders                                                                                                                                     | Default size |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| **WaybarHeader** | Workspace chips, `~username`, a status pill (`Grinding`, `Chilling`, …), account uptime, total stars and commits                                    | 1000 × 72    |
-| **NeofetchCard** | Terminal-style `os / host / uptime / shell / repos / stars / followers` block plus top languages as RPG XP bars with levels and byte-based XP       | 1000 × 372   |
-| **RepoShowcase** | Bento grid of pinned/top repositories with description, language dot, stars, forks and an 8-week commit sparkline; the first repo spans two columns | 1000 × 394   |
+| Widget           | What it renders                                                                                                                                                | Default size |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| **WaybarHeader** | Workspace chips, `~username`, a status pill (`Grinding`, `Chilling`, …), account uptime, total stars and commits (`repos` for organizations)                   | 1000 × 72    |
+| **NeofetchCard** | Terminal facts block — platform, website host, uptime, repos, stars, audience (followers or members) and company, all real — plus top languages as RPG XP bars | 1000 × 372   |
+| **RepoShowcase** | Bento grid of pinned/top repositories with description, language dot, stars, forks and an 8-week commit sparkline; the first repo spans two columns            | 1000 × 394   |
 
 Heights are computed from the data: more languages grow the neofetch card, more repositories grow
 the showcase. Every widget shares the same 1000px canvas so they stack cleanly.
 
-The three images above are the committed mock renders in `docs/` (`pnpm preview` regenerates them,
-trimmed to three languages and three repositories to keep the repository light); a real run writes
-the same three filenames from your own GitHub data.
+The three images above are committed output from a real run against the M5Devs organization, so
+they stay readable even if GitHub is down. `pnpm demo` renders the offline mock gallery across all
+five themes.
 
 ### Embedding
 
@@ -86,6 +94,7 @@ username = "M5Devs"          # required
 theme = "catppuccin-mocha"   # catppuccin-mocha | catppuccin-latte | tokyo-night | gruvbox-dark | nord
 status = "Grinding"          # status pill text (max 24 chars)
 outputDir = "dist-rice"
+animate = true               # subtle CSS animations (respects prefers-reduced-motion)
 widgets = ["waybar", "neofetch", "repos"]
 
 [waybar]
@@ -95,6 +104,7 @@ workspaces = 3
 [neofetch]
 showXp = true
 maxLanguages = 4
+# shell = "zsh 5.9"          # optional; shown only when you set it
 
 [repos]
 limit = 5
@@ -104,16 +114,18 @@ featured = true
 
 | Key                     | Type       | Default              | Notes                                                                   |
 | ----------------------- | ---------- | -------------------- | ----------------------------------------------------------------------- |
-| `username`              | string     | —                    | Required. Letters, digits and single hyphens.                           |
+| `username`              | string     | —                    | Required. A user **or** an organization. Letters, digits, hyphens.      |
 | `platform`              | `"github"` | `"github"`           | More platforms land in phase 2.                                         |
 | `theme`                 | theme name | `"catppuccin-mocha"` | Validated against the themes package.                                   |
 | `status`                | string     | `"Grinding"`         | Keywords map to palette colors (`grind`, `chill`, `debug`, `learn`, …). |
 | `outputDir`             | string     | `"dist-rice"`        | Relative to the working directory.                                      |
+| `animate`               | boolean    | `true`               | CSS animations, disabled automatically under reduced motion.            |
 | `widgets`               | array      | all three            | Render order is preserved.                                              |
 | `waybar.workspaces`     | 1–9        | `3`                  | Number of workspace chips.                                              |
 | `waybar.showWorkspaces` | boolean    | `true`               | Hide the chips for a cleaner bar.                                       |
 | `neofetch.maxLanguages` | 1–8        | `4`                  | Number of XP bars; grows the card.                                      |
 | `neofetch.showXp`       | boolean    | `true`               | Show `Lv 42` style levels.                                              |
+| `neofetch.shell`        | string     | —                    | Optional shell line. Omitted when unset — never invented.               |
 | `repos.limit`           | 1–9        | `5`                  | Five fills two bento rows with a featured card.                         |
 | `repos.columns`         | 1–3        | `3`                  | Grid columns.                                                           |
 | `repos.featured`        | boolean    | `true`               | First repository spans two columns.                                     |
@@ -184,8 +196,7 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 │   └── action/                 CLI + GitHub Action entrypoint
 │       ├── src/cli.ts          argument parsing, render pipeline, manifest
 │       ├── src/index.ts        Action glue (INPUT_* env → CLI, GITHUB_OUTPUT)
-│       ├── src/demo.ts         `pnpm demo` theme gallery
-│       └── src/preview.ts      `pnpm preview` renders docs/ for this README
+│       └── src/demo.ts         `pnpm demo` theme gallery
 ├── packages/
 │   ├── core/
 │   │   ├── src/config.ts       .gitricerc.toml parsing (smol-toml + zod)
@@ -194,7 +205,8 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 │   │   ├── src/widgets/        WaybarHeader, NeofetchCard, RepoShowcase (JSX)
 │   │   └── assets/fonts/       JetBrains Mono + GitRice icon subset (offline rendering)
 │   └── themes/                 typed palettes, WCAG contrast helpers
-├── docs/                       committed preview renders used by this README
+├── .github/workflows/          renders dist-rice/ for this README nightly
+├── dist-rice/                  committed live widgets used by this README
 ├── examples/profile-README.yml copy-paste workflow for a profile repo
 ├── action.yml                  composite GitHub Action
 ├── biome.json                  lint + format
@@ -205,13 +217,17 @@ sample lives in [`examples/profile-README.yml`](examples/profile-README.yml).
 **How a render works**
 
 1. `loadConfig()` parses `.gitricerc.toml` with `smol-toml` and validates it with `zod`.
-2. `GitHubProvider` issues two GraphQL requests: one profile query (user, stats, pinned repos,
+2. `GitHubProvider` issues two GraphQL requests: one profile query (owner, stats, pinned repos,
    per-repo language bytes) and one aliased activity query that buckets commit history into
-   eight weekly sparkline slots.
+   eight weekly sparkline slots. Organizations get a third, best-effort request for the member
+   count — org member lists need permissions many tokens lack, so a denial renders as "unknown"
+   rather than failing the run.
 3. Each widget is a Satori element tree (`display: flex` only — Satori has no CSS grid). Heights
    are derived from the data so nothing is clipped.
 4. `renderSvg()` writes the SVG with `embedFont: true`: every glyph becomes a vector outline, so
    the output needs no web fonts and no network access.
+5. Animated elements are painted with a sentinel colour, then swapped for their real colour plus a
+   class, and a `<style>` block of keyframes is injected — Satori itself drops `id`/`class`.
 
 ### Adding a theme
 
@@ -236,7 +252,6 @@ consistent error reporting.
 | `pnpm lint:fix`  | Apply Biome fixes                                  |
 | `pnpm test`      | Vitest across all packages                         |
 | `pnpm demo`      | Render the full theme gallery into `./demo-output` |
-| `pnpm preview`   | Regenerate the README previews in `docs/`          |
 
 Requirements: Node ≥ 20 and pnpm 9.
 

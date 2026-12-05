@@ -2,6 +2,9 @@
 #
 # Copy this file to <your-profile-repo>/.github/workflows/rice.yml, commit a
 # .gitricerc.toml next to it, and the widgets refresh every night.
+#
+# `github.repository_owner` is a user for profile repos and an organization for
+# org repos — GitRice handles both with the same query.
 name: GitRice
 
 on:

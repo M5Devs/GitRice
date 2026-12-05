@@ -1,6 +1,7 @@
 import { inkOn, type Theme } from '@gitrice/themes';
 import type { ReactElement } from 'react';
 import { formatCompact, formatUptime, statusTone } from '../format.js';
+import { ANIM_SENTINEL, type AnimationPlan, REDUCED_MOTION } from '../render/animate.js';
 import type { GitProfileData } from '../types.js';
 import { fontStack, WIDGET_WIDTH } from './shared.js';
 
@@ -8,6 +9,17 @@ export const waybarSize = { width: WIDGET_WIDTH, height: 72 } as const;
 
 const BAR_HEIGHT = 56;
 const PADDING = 8;
+
+const PULSE_CSS = `${REDUCED_MOTION}@keyframes gitrice-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.55)}}.gitrice-dot{transform-box:fill-box;transform-origin:center;animation:gitrice-pulse 2.4s ease-in-out infinite}}`;
+
+/** Animation for the pulsing status dot. */
+export function waybarAnimation(theme: Theme, status: string): AnimationPlan {
+  const tone = statusTone(status, theme);
+  return {
+    css: PULSE_CSS,
+    paints: [{ fill: inkOn(theme, tone.color), className: 'gitrice-dot' }],
+  };
+}
 
 export interface WaybarHeaderProps {
   data: GitProfileData;
@@ -18,6 +30,8 @@ export interface WaybarHeaderProps {
   workspaces?: number;
   /** Hides the workspace chips for a cleaner bar. */
   showWorkspaces?: boolean;
+  /** Paint the status dot with the animation sentinel. */
+  animate?: boolean;
   now?: Date;
 }
 
@@ -27,6 +41,7 @@ export function WaybarHeader({
   status,
   workspaces = 3,
   showWorkspaces = true,
+  animate = false,
   now = new Date(),
 }: WaybarHeaderProps): ReactElement {
   const { colors, radii } = theme;
@@ -113,7 +128,7 @@ export function WaybarHeader({
               width: 6,
               height: 6,
               borderRadius: 999,
-              background: toneInk,
+              background: animate ? ANIM_SENTINEL : toneInk,
               opacity: 0.55,
             }}
           />
@@ -134,12 +149,21 @@ export function WaybarHeader({
             value={formatCompact(data.stats.totalStars)}
             theme={theme}
           />
-          <BarModule
-            icon="⚡"
-            label="commits"
-            value={formatCompact(data.stats.totalCommits)}
-            theme={theme}
-          />
+          {data.profile.kind === 'organization' ? (
+            <BarModule
+              icon="⌷"
+              label="repos"
+              value={formatCompact(data.stats.totalRepos)}
+              theme={theme}
+            />
+          ) : (
+            <BarModule
+              icon="⚡"
+              label="commits"
+              value={formatCompact(data.stats.totalCommits)}
+              theme={theme}
+            />
+          )}
         </div>
       </div>
     </div>

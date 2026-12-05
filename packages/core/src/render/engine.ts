@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import satori from 'satori';
+import type { AnimationPlan } from './animate.js';
+import { applyAnimation } from './animate.js';
 import type { BundledFont } from './fonts.js';
 import { loadBundledFonts } from './fonts.js';
 
@@ -13,6 +15,8 @@ export interface RenderOptions {
    * other viewers do not have JetBrains Mono installed. Defaults to true.
    */
   embedFont?: boolean;
+  /** Post-processes sentinel fills and injects the widget stylesheet. */
+  animation?: AnimationPlan;
   debug?: boolean;
 }
 
@@ -32,7 +36,7 @@ export async function renderSvg(
     throw new Error(`Invalid SVG dimensions: ${width}x${height}`);
   }
 
-  const svg = await satori(element, {
+  const rendered = await satori(element, {
     width,
     height,
     fonts: options.fonts ?? loadBundledFonts(),
@@ -40,9 +44,11 @@ export async function renderSvg(
     debug: options.debug ?? false,
   });
 
-  if (!svg.startsWith('<svg')) {
+  if (!rendered.startsWith('<svg')) {
     throw new Error('Satori did not return an SVG document');
   }
+
+  const svg = options.animation ? applyAnimation(rendered, options.animation) : rendered;
   return { svg, width, height };
 }
 

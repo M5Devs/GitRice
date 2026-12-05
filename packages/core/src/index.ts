@@ -34,6 +34,8 @@ export type {
   ProviderOptions,
 } from './providers/types.js';
 export { ProviderError } from './providers/types.js';
+export type { AnimationPlan, PaintTarget } from './render/animate.js';
+export { ANIM_SENTINEL, applyAnimation } from './render/animate.js';
 export type { RenderedSvg, RenderOptions } from './render/engine.js';
 export { renderSvg, svgToDataUri } from './render/engine.js';
 export type { BundledFont, BundledFontFile, FontWeight } from './render/fonts.js';
@@ -55,6 +57,7 @@ export {
   widgetFileNames,
 } from './render/widgets.js';
 export type {
+  AccountKind,
   GitPlatform,
   GitProfileData,
   LanguageStat,
@@ -78,14 +81,19 @@ export {
   layoutRepoRows,
   Metric,
   NeofetchCard,
+  neofetchAnimation,
+  neofetchFacts,
   neofetchHeight,
   neofetchLayout,
   px,
   RepoShowcase,
   Sparkbars,
+  showcaseAnimation,
   showcaseHeight,
   showcaseLayout,
+  sparkBars,
   WaybarHeader,
   WIDGET_WIDTH,
+  waybarAnimation,
   waybarSize,
 } from './widgets/index.js';

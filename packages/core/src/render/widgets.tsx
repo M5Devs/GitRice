@@ -5,13 +5,18 @@ import type { GitProfileData } from '../types.js';
 import {
   layoutRepoRows,
   NeofetchCard,
+  neofetchAnimation,
+  neofetchFacts,
   neofetchHeight,
   RepoShowcase,
+  showcaseAnimation,
   showcaseHeight,
   WaybarHeader,
   WIDGET_WIDTH,
+  waybarAnimation,
   waybarSize,
 } from '../widgets/index.js';
+import type { AnimationPlan } from './animate.js';
 import { type RenderedSvg, renderSvg } from './engine.js';
 import type { BundledFont } from './fonts.js';
 
@@ -37,6 +42,7 @@ export interface WidgetBlueprint {
   element: ReactElement;
   width: number;
   height: number;
+  animation?: AnimationPlan;
 }
 
 /** Builds the element tree and its exact canvas size without running Satori. */
@@ -48,6 +54,7 @@ export function buildWidgetElement(
 ): WidgetBlueprint {
   const theme = options.theme ?? getTheme(config.theme);
   const now = options.now ?? new Date();
+  const animate = config.animate;
 
   switch (id) {
     case 'waybar': {
@@ -58,23 +65,37 @@ export function buildWidgetElement(
           status={config.status}
           workspaces={config.waybar.workspaces}
           showWorkspaces={config.waybar.showWorkspaces}
+          animate={animate}
           now={now}
         />
       );
-      return { element, width: waybarSize.width, height: waybarSize.height };
+      return {
+        element,
+        width: waybarSize.width,
+        height: waybarSize.height,
+        ...(animate ? { animation: waybarAnimation(theme, config.status) } : {}),
+      };
     }
     case 'neofetch': {
-      const languageCount = Math.min(data.languages.length, config.neofetch.maxLanguages);
+      const languages = data.languages.slice(0, config.neofetch.maxLanguages);
+      const facts = neofetchFacts(data, { shell: config.neofetch.shell, now });
       const element = (
         <NeofetchCard
           data={data}
           theme={theme}
           showXp={config.neofetch.showXp}
           maxLanguages={config.neofetch.maxLanguages}
+          animate={animate}
           now={now}
+          {...(config.neofetch.shell ? { shell: config.neofetch.shell } : {})}
         />
       );
-      return { element, width: WIDGET_WIDTH, height: neofetchHeight(languageCount) };
+      return {
+        element,
+        width: WIDGET_WIDTH,
+        height: neofetchHeight(languages.length, facts.length),
+        ...(animate ? { animation: neofetchAnimation(languages, theme) } : {}),
+      };
     }
     case 'repos': {
       const repos = data.repositories.slice(0, config.repos.limit);
@@ -86,9 +107,23 @@ export function buildWidgetElement(
           limit={config.repos.limit}
           featured={config.repos.featured}
           columns={config.repos.columns}
+          animate={animate}
         />
       );
-      return { element, width: WIDGET_WIDTH, height: showcaseHeight(rows.length) };
+      return {
+        element,
+        width: WIDGET_WIDTH,
+        height: showcaseHeight(rows.length),
+        ...(animate
+          ? {
+              animation: showcaseAnimation(data, theme, {
+                limit: config.repos.limit,
+                featured: config.repos.featured,
+                columns: config.repos.columns,
+              }),
+            }
+          : {}),
+      };
     }
   }
 }
@@ -104,6 +139,7 @@ export async function renderWidget(
     width: blueprint.width,
     height: blueprint.height,
     ...(options.fonts ? { fonts: options.fonts } : {}),
+    ...(blueprint.animation ? { animation: blueprint.animation } : {}),
   });
   return { id, fileName: widgetFileNames[id], ...rendered };
 }

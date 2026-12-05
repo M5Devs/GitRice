@@ -13,7 +13,8 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 const PROFILE_PAYLOAD = {
   data: {
-    user: {
+    repositoryOwner: {
+      __typename: 'User',
       login: 'M5Devs',
       name: 'M5Devs',
       bio: 'Ricing Linux',
@@ -75,7 +76,7 @@ const PROFILE_PAYLOAD = {
 
 const ACTIVITY_PAYLOAD = {
   data: {
-    user: {
+    repositoryOwner: {
       r0: {
         defaultBranchRef: {
           target: {
@@ -95,12 +96,66 @@ const ACTIVITY_PAYLOAD = {
   },
 };
 
+const ORG_PAYLOAD = {
+  data: {
+    repositoryOwner: {
+      __typename: 'Organization',
+      login: 'M5Devs',
+      name: 'M5 Devs',
+      description: 'Open-source ROM tooling for Xbox 360 discs',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/2',
+      createdAt: '2021-05-01T00:00:00Z',
+      location: 'Earth',
+      websiteUrl: 'https://m5devs.dev',
+      membersWithRole: { totalCount: 7 },
+      pinnedItems: { nodes: [{ name: 'OpenROM' }] },
+      repositories: {
+        totalCount: 2,
+        nodes: [
+          {
+            name: 'OpenROM',
+            description: 'ROM manager',
+            url: 'https://github.com/M5Devs/OpenROM',
+            stargazerCount: 1842,
+            forkCount: 96,
+            pushedAt: '2024-12-28T00:00:00Z',
+            primaryLanguage: { name: 'C++', color: '#f34b7d' },
+            languages: {
+              edges: [{ size: 900, node: { name: 'C++', color: '#f34b7d' } }],
+            },
+          },
+          {
+            name: 'GitRice',
+            description: null,
+            url: 'https://github.com/M5Devs/GitRice',
+            stargazerCount: 12,
+            forkCount: 1,
+            pushedAt: null,
+            primaryLanguage: null,
+            languages: null,
+          },
+        ],
+      },
+    },
+  },
+};
+
 interface RecordedCall {
   url: string;
   init: RequestInit | undefined;
 }
 
-function makeFetch(handlers: { profile?: () => Response; activity?: () => Response } = {}): {
+interface FetchHandlers {
+  profile?: () => Response;
+  activity?: () => Response;
+  members?: () => Response;
+}
+
+const MEMBERS_PAYLOAD = {
+  data: { organization: { membersWithRole: { totalCount: 7 } } },
+};
+
+function makeFetch(handlers: FetchHandlers = {}): {
   fetch: FetchLike;
   calls: RecordedCall[];
 } {
@@ -108,6 +163,9 @@ function makeFetch(handlers: { profile?: () => Response; activity?: () => Respon
   const fetch: FetchLike = async (url, init) => {
     calls.push({ url, init });
     const query = String((JSON.parse(String(init?.body)) as { query: string }).query);
+    if (query.includes('GitRiceOrgMembers')) {
+      return handlers.members ? handlers.members() : jsonResponse(MEMBERS_PAYLOAD);
+    }
     if (query.includes('GitRiceActivity')) {
       return handlers.activity ? handlers.activity() : jsonResponse(ACTIVITY_PAYLOAD);
     }
@@ -153,6 +211,7 @@ describe('GitHubProvider', () => {
     expect(data.platform).toBe('github');
     expect(data.generatedAt).toBe('2025-01-01T00:00:00.000Z');
     expect(data.profile).toMatchObject({
+      kind: 'user',
       login: 'M5Devs',
       name: 'M5Devs',
       bio: 'Ricing Linux',
@@ -226,10 +285,65 @@ describe('GitHubProvider', () => {
     await expect(provider.fetchProfile('ghost')).rejects.toThrow(/Could not resolve to a User/);
   });
 
-  it('reports missing users', async () => {
-    const { fetch } = makeFetch({ profile: () => jsonResponse({ data: { user: null } }) });
+  it('reports missing accounts', async () => {
+    const { fetch } = makeFetch({
+      profile: () => jsonResponse({ data: { repositoryOwner: null } }),
+    });
     const provider = new GitHubProvider({ token: 'test-token', fetch, now: () => NOW });
-    await expect(provider.fetchProfile('ghost')).rejects.toThrow(/was not found/);
+    await expect(provider.fetchProfile('ghost')).rejects.toThrow(
+      /No GitHub user or organization named "ghost"/,
+    );
+  });
+
+  it('maps organizations onto the shared model', async () => {
+    const { fetch } = makeFetch({
+      profile: () => jsonResponse(ORG_PAYLOAD),
+      activity: () => jsonResponse({ data: { repositoryOwner: {} } }),
+    });
+    const provider = new GitHubProvider({ token: 'test-token', fetch, now: () => NOW });
+    const data = await provider.fetchProfile('M5Devs', { repoLimit: 3, activityWeeks: 8 });
+
+    expect(data.profile.kind).toBe('organization');
+    // Organizations expose `description`, not `bio`.
+    expect(data.profile.bio).toBe('Open-source ROM tooling for Xbox 360 discs');
+    // Organizations have members, not followers (fetched separately).
+    expect(data.profile.followers).toBe(7);
+    expect(data.profile.following).toBe(0);
+    expect(data.profile.company).toBeNull();
+    // No contribution graph exists for organizations.
+    expect(data.stats.totalCommits).toBe(0);
+    expect(data.stats.totalStars).toBe(1854);
+    expect(data.repositories[0]?.name).toBe('OpenROM');
+    expect(data.repositories[0]?.isPinned).toBe(true);
+  });
+
+  it('treats a forbidden member list as unknown instead of failing', async () => {
+    const { fetch, calls } = makeFetch({
+      profile: () => jsonResponse(ORG_PAYLOAD),
+      activity: () => jsonResponse({ data: { repositoryOwner: {} } }),
+      members: () =>
+        jsonResponse({ errors: [{ message: 'Resource not accessible by integration' }] }),
+    });
+    const provider = new GitHubProvider({ token: 'test-token', fetch, now: () => NOW });
+    const data = await provider.fetchProfile('M5Devs', { repoLimit: 2, activityWeeks: 4 });
+
+    expect(data.profile.kind).toBe('organization');
+    expect(data.profile.followers).toBeNull();
+    expect(calls).toHaveLength(3);
+  });
+
+  it('queries repositoryOwner in both requests', async () => {
+    const { fetch, calls } = makeFetch();
+    const provider = new GitHubProvider({ token: 'test-token', fetch, now: () => NOW });
+    await provider.fetchProfile('M5Devs', { repoLimit: 2, activityWeeks: 4 });
+
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      const body = JSON.parse(String(call.init?.body)) as { query: string };
+      expect(body.query).toContain('repositoryOwner(login: $login)');
+      expect(body.query).not.toContain('user(login:');
+    }
+    expect(String(calls[0]?.init?.body)).toContain('... on Organization');
   });
 
   it('wraps network failures', async () => {

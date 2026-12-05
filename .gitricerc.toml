@@ -1,9 +1,11 @@
-# GitRice configuration — copy this file to your profile repository as .gitricerc.toml
+# Drives the widgets on GitRice's own README.
+# `username` accepts a user or an organization — M5Devs is an organization.
 username = "M5Devs"
 theme = "catppuccin-mocha"
 status = "Grinding"
 outputDir = "dist-rice"
 
+animate = true
 widgets = ["waybar", "neofetch", "repos"]
 
 [waybar]
@@ -12,9 +14,9 @@ workspaces = 3
 
 [neofetch]
 showXp = true
-maxLanguages = 4
+maxLanguages = 3
 
 [repos]
-limit = 5
+limit = 3
 columns = 3
-featured = true
+featured = false

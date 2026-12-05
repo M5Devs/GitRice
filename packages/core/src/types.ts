@@ -2,14 +2,20 @@
 
 export type GitPlatform = 'github' | 'gitlab' | 'codeberg';
 
+/** Whether the account is a personal user or an organization. */
+export type AccountKind = 'user' | 'organization';
+
 export interface UserProfile {
+  /** Drives labels: followers vs members, commits vs repos. */
+  kind: AccountKind;
   login: string;
   name: string | null;
   bio: string | null;
   avatarUrl: string | null;
   /** ISO-8601 account creation timestamp. */
   createdAt: string;
-  followers: number;
+  /** `null` when the provider cannot expose it (org member lists are privileged). */
+  followers: number | null;
   following: number;
   location: string | null;
   company: string | null;

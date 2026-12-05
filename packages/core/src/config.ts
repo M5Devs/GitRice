@@ -18,6 +18,8 @@ export const configSchema = z
     theme: z.enum(themeNames).default('catppuccin-mocha'),
     status: z.string().trim().min(1).max(24).default('Grinding'),
     outputDir: z.string().trim().min(1).default('dist-rice'),
+    /** Subtle CSS animations, disabled automatically under reduced motion. */
+    animate: z.boolean().default(true),
     widgets: z
       .array(z.enum(widgetIds))
       .min(1)
@@ -32,6 +34,8 @@ export const configSchema = z
       .object({
         showXp: z.boolean().default(true),
         maxLanguages: z.number().int().min(1).max(8).default(4),
+        /** Shell line, only shown when you set it — never invented. */
+        shell: z.string().trim().min(1).max(32).optional(),
       })
       .default({}),
     repos: z

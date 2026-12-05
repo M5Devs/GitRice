@@ -1,0 +1,47 @@
+name: GitRice
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".gitricerc.toml"
+      - "packages/core/**"
+      - "apps/action/**"
+      - ".github/workflows/gitrice.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitrice
+  cancel-in-progress: true
+
+jobs:
+  rice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render widgets
+        id: rice
+        uses: ./
+        with:
+          username: M5Devs
+          config: .gitricerc.toml
+          output: dist-rice
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit refreshed widgets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist-rice
+          if git diff --cached --quiet; then
+            echo "widgets are already up to date"
+          else
+            git commit -m "chore: refresh GitRice widgets"
+            git push
+          fi

@@ -1,9 +1,11 @@
 import { getTheme, listThemes, themeNames } from '@gitrice/themes';
 import { describe, expect, it } from 'vitest';
 import {
+  ANIM_SENTINEL,
   buildWidgetElement,
   createMockProfile,
   layoutRepoRows,
+  neofetchFacts,
   neofetchHeight,
   parseConfig,
   renderSvg,
@@ -210,5 +212,168 @@ describe('bento layout', () => {
     const rows = layoutRepoRows(repos.slice(0, 3), true, 1);
     expect(rows.every((row) => row.length === 1)).toBe(true);
     expect(rows.flat().every((slot) => slot.units === 1)).toBe(true);
+  });
+});
+
+describe('animations', () => {
+  it('injects a reduced-motion-aware stylesheet by default', async () => {
+    expect(CONFIG.animate).toBe(true);
+    const widget = await renderWidget('neofetch', data, CONFIG, { now: NOW });
+
+    expect(widget.svg).toContain('<style>');
+    expect(widget.svg).toContain('@keyframes gitrice-xp');
+    expect(widget.svg).toContain('prefers-reduced-motion');
+    expect(widget.svg).toContain('class="gitrice-xp"');
+    expect(widget.svg).toContain('animation-delay:');
+    expect(widget.svg).not.toContain(ANIM_SENTINEL);
+  });
+
+  it('animates the waybar dot and the repo sparklines', async () => {
+    const waybar = await renderWidget('waybar', data, CONFIG, { now: NOW });
+    expect(waybar.svg).toContain('@keyframes gitrice-pulse');
+    expect(waybar.svg).toContain('class="gitrice-dot"');
+
+    const repos = await renderWidget('repos', data, CONFIG, { now: NOW });
+    expect(repos.svg).toContain('@keyframes gitrice-grow');
+    expect(repos.svg).toContain('class="gitrice-spark"');
+    expect(repos.svg).not.toContain(ANIM_SENTINEL);
+  });
+
+  it('paints exactly as many sentinels as the plan replaces', async () => {
+    for (const id of widgetIds) {
+      const blueprint = buildWidgetElement(id, data, CONFIG, { now: NOW });
+      const plain = await renderSvg(blueprint.element, {
+        width: blueprint.width,
+        height: blueprint.height,
+        embedFont: false,
+      });
+      const painted = plain.svg.split(ANIM_SENTINEL).length - 1;
+      expect(blueprint.animation).toBeDefined();
+      expect(painted).toBe(blueprint.animation?.paints.length);
+    }
+  });
+
+  it('never depends on the animation to reach the visible state', async () => {
+    // A stalled or unsupported animation must fall back to the natural, fully
+    // visible bar: `backwards` fill plus a `from`-only keyframe guarantees it.
+    const neofetch = await renderWidget('neofetch', data, CONFIG, { now: NOW });
+    expect(neofetch.svg).toContain('cubic-bezier(.22,.61,.36,1) backwards');
+    expect(neofetch.svg).not.toContain('@keyframes gitrice-xp{from{transform:scaleX(0)}to');
+
+    const repos = await renderWidget('repos', data, CONFIG, { now: NOW });
+    expect(repos.svg).toContain('cubic-bezier(.22,.61,.36,1) backwards');
+    expect(repos.svg).not.toContain('@keyframes gitrice-grow{from{transform:scaleY(0)}to');
+  });
+
+  it('omits styles, keyframes and sentinels when animate = false', async () => {
+    const still = parseConfig('username = "M5Devs"\nanimate = false\n');
+    expect(still.animate).toBe(false);
+
+    for (const id of widgetIds) {
+      const widget = await renderWidget(id, data, still, { now: NOW });
+      expect(widget.svg).not.toContain('<style>');
+      expect(widget.svg).not.toContain('@keyframes');
+      expect(widget.svg).not.toContain(ANIM_SENTINEL);
+    }
+  });
+});
+
+describe('organizations', () => {
+  const org = createMockProfile({
+    profile: {
+      ...data.profile,
+      kind: 'organization',
+      name: 'M5 Devs',
+      bio: 'Open-source ROM tooling',
+      followers: 7,
+      company: null,
+      websiteUrl: null,
+    },
+  });
+
+  async function text(id: 'waybar' | 'neofetch', profileData = org): Promise<string> {
+    const blueprint = buildWidgetElement(id, profileData, CONFIG, { now: NOW });
+    const rendered = await renderSvg(blueprint.element, {
+      width: blueprint.width,
+      height: blueprint.height,
+      embedFont: false,
+    });
+    return rendered.svg;
+  }
+
+  it('labels the audience as members', async () => {
+    const svg = await text('neofetch');
+    expect(svg).toContain('members');
+    expect(svg).not.toContain('followers');
+  });
+
+  it('shows repositories instead of commits in the waybar', async () => {
+    const svg = await text('waybar');
+    expect(svg).toContain('repos');
+    expect(svg).not.toContain('commits');
+  });
+
+  it('keeps the user layout for user accounts', async () => {
+    const svg = await text('waybar', data);
+    expect(svg).toContain('commits');
+    expect(svg).not.toContain('repos');
+  });
+});
+
+describe('real data only', () => {
+  async function text(config = CONFIG, profileData = data): Promise<string> {
+    const blueprint = buildWidgetElement('neofetch', profileData, config, { now: NOW });
+    const rendered = await renderSvg(blueprint.element, {
+      width: blueprint.width,
+      height: blueprint.height,
+      embedFont: false,
+    });
+    return rendered.svg;
+  }
+
+  it('omits the shell row unless it is configured', async () => {
+    expect(neofetchFacts(data, { now: NOW }).some(([key]) => key === 'shell')).toBe(false);
+    expect(await text()).not.toContain('>zsh<');
+
+    const withShell = parseConfig('username = "M5Devs"\n[neofetch]\nshell = "zsh 5.9"\n');
+    expect(neofetchFacts(data, { shell: 'zsh 5.9', now: NOW })).toContainEqual([
+      'shell',
+      'zsh 5.9',
+    ]);
+
+    const svg = await text(withShell);
+    expect(svg).toContain('>zsh<');
+    expect(svg).toContain('>shell<');
+  });
+
+  it('never invents a host, location or bio', async () => {
+    const bare = createMockProfile({
+      profile: {
+        ...data.profile,
+        websiteUrl: null,
+        bio: null,
+        location: null,
+        company: null,
+      },
+    });
+    const svg = await text(CONFIG, bare);
+
+    expect(svg).not.toContain('somewhere on the grid');
+    expect(svg).not.toContain('too busy ricing');
+    expect(svg).not.toContain('host');
+  });
+
+  it('renders the website host when the profile has one', async () => {
+    const svg = await text();
+    expect(svg).toContain('m5devs.dev');
+    expect(svg).toContain('web');
+  });
+
+  it('keeps the card height stable for the longest fact list', () => {
+    // Eight rows (os, web, uptime, shell, repos, stars, audience, company) still
+    // fit the 372px card; extra rows are capped rather than clipped.
+    expect(neofetchHeight(4, 8)).toBe(372);
+    expect(neofetchHeight(4, 12)).toBe(neofetchHeight(4, 8));
+    expect(neofetchHeight(5, 8)).toBe(380);
   });
 });

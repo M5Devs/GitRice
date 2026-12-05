@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "username": "M5Devs",
+  "theme": "catppuccin-mocha",
+  "generatedAt": "2026-12-05T16:46:36.253Z",
+  "widgets": [
+    {
+      "id": "waybar",
+      "file": "waybar.svg",
+      "width": 1000,
+      "height": 72,
+      "bytes": 27779
+    },
+    {
+      "id": "neofetch",
+      "file": "neofetch.svg",
+      "width": 1000,
+      "height": 372,
+      "bytes": 124850
+    },
+    {
+      "id": "repos",
+      "file": "repos.svg",
+      "width": 1000,
+      "height": 230,
+      "bytes": 157402
+    }
+  ]
+}
