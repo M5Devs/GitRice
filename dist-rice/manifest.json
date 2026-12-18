@@ -2,28 +2,28 @@
   "version": "0.4.0",
   "username": "M5Devs",
   "theme": "catppuccin-mocha",
-  "generatedAt": "2026-12-17T10:57:11.499Z",
+  "generatedAt": "2026-12-18T10:31:15.173Z",
   "widgets": [
     {
       "id": "waybar",
       "file": "waybar.svg",
       "width": 1000,
       "height": 72,
-      "bytes": 27938
+      "bytes": 27619
     },
     {
       "id": "neofetch",
       "file": "neofetch.svg",
       "width": 1000,
       "height": 388,
-      "bytes": 262288
+      "bytes": 263213
     },
     {
       "id": "repos",
       "file": "repos.svg",
       "width": 1000,
       "height": 230,
-      "bytes": 158088
+      "bytes": 157751
     }
   ]
 }
